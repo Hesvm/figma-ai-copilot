@@ -183,11 +183,13 @@ def get_models_for_provider(provider="antigravity", force_refresh=False):
     if p == "antigravity":
         return parse_agy_models(force_refresh=force_refresh)
     if p == "claude":
-        return [
-            {"id": "claude-opus-4-6", "label": "Claude Opus 4.6"},
-            {"id": "claude-sonnet-4-6", "label": "Claude Sonnet 4.6"},
-            {"id": "claude-haiku-4-5", "label": "Claude Haiku 4.5"},
-        ]
+        efforts = ["Low", "Medium", "High", "XHigh", "Max"]
+        families = [("opus", "Claude Opus"), ("sonnet", "Claude Sonnet"), ("haiku", "Claude Haiku"), ("fable", "Claude Fable")]
+        out = []
+        for fid, fname in families:
+            for ef in efforts:
+                out.append({"id": f"{fid}::{ef.lower()}", "label": f"{fname} ({ef})"})
+        return out
     if p == "cursor":
         return [
             {"id": "default", "label": "Cursor Default"},
@@ -354,6 +356,15 @@ def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, mode
             if not bin_path:
                 raise RuntimeError("Claude Code CLI ('claude') not found in PATH.")
             cmd = [bin_path, "-p", full_prompt, "--output-format", "json", "--dangerously-skip-permissions"]
+            if model_id:
+                if "::" in model_id:
+                    c_mod, c_eff = model_id.split("::", 1)
+                    if c_mod:
+                        cmd.extend(["--model", c_mod])
+                    if c_eff:
+                        cmd.extend(["--effort", c_eff])
+                else:
+                    cmd.extend(["--model", model_id])
         elif provider == "cursor":
             bin_path = find_cli("cursor-agent") or find_cli("agent")
             if not bin_path:
