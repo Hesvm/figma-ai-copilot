@@ -178,41 +178,103 @@ def parse_agy_models(force_refresh=False):
     return _refresh_agy_models_sync()
 
 
+def parse_cursor_models():
+    bin_path = find_cli("cursor-agent") or find_cli("agent")
+    if not bin_path:
+        return []
+    try:
+        env = os.environ.copy()
+        env["PATH"] = EXTRA_PATH + ":" + env.get("PATH", "")
+        p = subprocess.run([bin_path, "models"], capture_output=True, text=True, timeout=10, env=env)
+        models = []
+        for line in (p.stdout + "\n" + p.stderr).splitlines():
+            clean = re.sub(r"\x1b\[[0-9;]*[a-zA-Z]|\r", "", line).strip()
+            m = re.match(r"^[*-]\s+([a-zA-Z0-9._-]+)(?:\s+\(([^)]+)\))?", clean)
+            if m:
+                mid = m.group(1)
+                note = m.group(2)
+                lbl = f"{mid} (Cursor)" + (f" · {note}" if note and note != "default" else "")
+                models.append({"id": mid, "label": lbl, "provider": "cursor"})
+        return models
+    except Exception:
+        return []
+
+def parse_claude_models():
+    bin_path = find_cli("claude")
+    if not bin_path:
+        return []
+    efforts = ["Low", "Medium", "High", "XHigh", "Max"]
+    aliases = ["opus", "sonnet", "haiku"]
+    try:
+        env = os.environ.copy()
+        env["PATH"] = EXTRA_PATH + ":" + env.get("PATH", "")
+        p = subprocess.run([bin_path, "--help"], capture_output=True, text=True, timeout=6, env=env)
+        help_txt = p.stdout + "\n" + p.stderr
+        # Dynamically parse --effort levels: (low, medium, high, xhigh, max)
+        em = re.search(r"--effort\s+<[^>]+>[\s\S]{0,160}?\(([a-zA-Z0-9_,\s-]+)\)", help_txt)
+        if em:
+            parsed_eff = [x.strip().capitalize() for x in em.group(1).split(",") if x.strip()]
+            # Preserve nice casing for XHigh
+            efforts = ["XHigh" if e.lower() == "xhigh" else e for e in parsed_eff]
+        # Dynamically extract rolling model aliases mentioned in --model help
+        mm = re.search(r"--model\s+<[^>]+>[\s\S]{0,220}?\(e\.g\.\s*([^)]+)\)", help_txt)
+        if mm:
+            found_aliases = re.findall(r"'([a-zA-Z0-9._-]+)'", mm.group(1))
+            for a in found_aliases:
+                if a not in aliases:
+                    aliases.insert(0, a)
+    except Exception:
+        pass
+    # Also check user's ~/.claude/settings.json for any configured explicit model
+    try:
+        sp = os.path.expanduser("~/.claude/settings.json")
+        if os.path.exists(sp):
+            with open(sp, "r", encoding="utf-8") as f:
+                cfg = json.load(f)
+            m_cfg = cfg.get("model")
+            if isinstance(m_cfg, str) and m_cfg and m_cfg not in aliases:
+                aliases.append(m_cfg)
+    except Exception:
+        pass
+
+    out = []
+    for a in aliases:
+        pretty = f"Claude {a.capitalize()} (CLI)" if not a.lower().startswith("claude") else f"{a} (CLI)"
+        for ef in efforts:
+            out.append({"id": f"{a}::{ef.lower()}", "label": f"{pretty} ({ef})", "provider": "claude"})
+    return out
+
+CACHED_OTHER_MODELS = {}
+CACHED_OTHER_TS = 0
+
 def get_models_for_provider(provider="all", force_refresh=False):
+    global CACHED_OTHER_MODELS, CACHED_OTHER_TS
     p = (provider or "all").lower()
+    now = time.time()
+
     if p in ("all", "auto"):
         combined = []
         if find_cli("agy") or os.path.exists(AGY_BIN):
             for m in parse_agy_models(force_refresh=force_refresh):
                 combined.append({"id": m["id"], "label": m["label"], "provider": "antigravity"})
-        if find_cli("claude"):
-            efforts = ["Low", "Medium", "High", "XHigh", "Max"]
-            for fid, fname in [("opus", "Claude Opus (CLI)"), ("sonnet", "Claude Sonnet (CLI)"), ("haiku", "Claude Haiku (CLI)")]:
-                for ef in efforts:
-                    combined.append({"id": f"{fid}::{ef.lower()}", "label": f"{fname} ({ef})", "provider": "claude"})
-        if find_cli("ollama"):
-            for m in get_models_for_provider("ollama", force_refresh=force_refresh):
-                m["provider"] = "ollama"
-                combined.append(m)
-        if find_cli("cursor-agent") or find_cli("agent"):
-            combined.append({"id": "cursor-default", "label": "Cursor Agent", "provider": "cursor"})
+
+        if force_refresh or not CACHED_OTHER_MODELS or (now - CACHED_OTHER_TS) >= MODELS_TTL_SECONDS:
+            claude_m = parse_claude_models()
+            cursor_m = parse_cursor_models()
+            ollama_m = get_models_for_provider("ollama", force_refresh=True) if find_cli("ollama") else []
+            CACHED_OTHER_MODELS = {"claude": claude_m, "cursor": cursor_m, "ollama": ollama_m}
+            CACHED_OTHER_TS = now
+
+        combined.extend(CACHED_OTHER_MODELS.get("claude", []))
+        combined.extend(CACHED_OTHER_MODELS.get("cursor", []))
+        combined.extend(CACHED_OTHER_MODELS.get("ollama", []))
         return combined
     if p == "antigravity":
         return [{"id": m["id"], "label": m["label"], "provider": "antigravity"} for m in parse_agy_models(force_refresh=force_refresh)]
     if p == "claude":
-        efforts = ["Low", "Medium", "High", "XHigh", "Max"]
-        families = [("opus", "Claude Opus"), ("sonnet", "Claude Sonnet"), ("haiku", "Claude Haiku"), ("fable", "Claude Fable")]
-        out = []
-        for fid, fname in families:
-            for ef in efforts:
-                out.append({"id": f"{fid}::{ef.lower()}", "label": f"{fname} ({ef})", "provider": "claude"})
-        return out
+        return parse_claude_models()
     if p == "cursor":
-        return [
-            {"id": "default", "label": "Cursor Default"},
-            {"id": "claude-4-sonnet", "label": "Claude Sonnet"},
-            {"id": "gpt-5", "label": "GPT-5"},
-        ]
+        return parse_cursor_models() or [{"id": "default", "label": "Cursor Default", "provider": "cursor"}]
     if p == "codex":
         return [
             {"id": "o3", "label": "OpenAI o3"},
@@ -387,6 +449,8 @@ def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, mode
             if not bin_path:
                 raise RuntimeError("Cursor Agent CLI ('cursor-agent' or 'agent') not found in PATH.")
             cmd = [bin_path, "-p", full_prompt, "--output-format", "json"]
+            if model_id and model_id not in ("default", "cursor-default"):
+                cmd.extend(["--model", model_id])
         elif provider == "codex":
             bin_path = find_cli("codex")
             if not bin_path:

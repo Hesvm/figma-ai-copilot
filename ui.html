@@ -6017,7 +6017,18 @@
     if (!groups.length) return;
 
     var hdrText = (currentLang === 'fa') ? 'مدل' : 'Model';
-    modelMenu.innerHTML = '<div class="ag-menu-header">' + hdrText + '</div>';
+    modelMenu.innerHTML = '<div class="ag-menu-header" style="display:flex;align-items:center;justify-content:space-between;"><span>' + hdrText + '</span><button type="button" id="ag-models-refresh-btn" title="Refresh live CLI models" style="border:none;background:transparent;color:var(--c-text-muted);cursor:pointer;font-size:12px;padding:0 4px;line-height:1;">↻</button></div>';
+    var refBtn = document.getElementById('ag-models-refresh-btn');
+    if (refBtn) {
+      refBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        refBtn.textContent = '…';
+        loadAndRenderModels(true).then(function() {
+          var rb = document.getElementById('ag-models-refresh-btn');
+          if (rb) rb.textContent = '↻';
+        });
+      });
+    }
 
     var matchedActive = false;
     groups.forEach(function(g) {
