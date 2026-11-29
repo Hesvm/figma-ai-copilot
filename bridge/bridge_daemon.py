@@ -178,17 +178,34 @@ def parse_agy_models(force_refresh=False):
     return _refresh_agy_models_sync()
 
 
-def get_models_for_provider(provider="antigravity", force_refresh=False):
-    p = (provider or "antigravity").lower()
+def get_models_for_provider(provider="all", force_refresh=False):
+    p = (provider or "all").lower()
+    if p in ("all", "auto"):
+        combined = []
+        if find_cli("agy") or os.path.exists(AGY_BIN):
+            for m in parse_agy_models(force_refresh=force_refresh):
+                combined.append({"id": m["id"], "label": m["label"], "provider": "antigravity"})
+        if find_cli("claude"):
+            efforts = ["Low", "Medium", "High", "XHigh", "Max"]
+            for fid, fname in [("opus", "Claude Opus (CLI)"), ("sonnet", "Claude Sonnet (CLI)"), ("haiku", "Claude Haiku (CLI)")]:
+                for ef in efforts:
+                    combined.append({"id": f"{fid}::{ef.lower()}", "label": f"{fname} ({ef})", "provider": "claude"})
+        if find_cli("ollama"):
+            for m in get_models_for_provider("ollama", force_refresh=force_refresh):
+                m["provider"] = "ollama"
+                combined.append(m)
+        if find_cli("cursor-agent") or find_cli("agent"):
+            combined.append({"id": "cursor-default", "label": "Cursor Agent", "provider": "cursor"})
+        return combined
     if p == "antigravity":
-        return parse_agy_models(force_refresh=force_refresh)
+        return [{"id": m["id"], "label": m["label"], "provider": "antigravity"} for m in parse_agy_models(force_refresh=force_refresh)]
     if p == "claude":
         efforts = ["Low", "Medium", "High", "XHigh", "Max"]
         families = [("opus", "Claude Opus"), ("sonnet", "Claude Sonnet"), ("haiku", "Claude Haiku"), ("fable", "Claude Fable")]
         out = []
         for fid, fname in families:
             for ef in efforts:
-                out.append({"id": f"{fid}::{ef.lower()}", "label": f"{fname} ({ef})"})
+                out.append({"id": f"{fid}::{ef.lower()}", "label": f"{fname} ({ef})", "provider": "claude"})
         return out
     if p == "cursor":
         return [
@@ -575,7 +592,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"skills": list_installed_skills()})
         elif self.path.startswith("/models"):
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            prov = (qs.get("provider") or ["antigravity"])[0]
+            prov = (qs.get("provider") or ["all"])[0]
             refresh = (qs.get("refresh") or ["0"])[0] == "1"
             self._send_json(200, {"models": get_models_for_provider(prov, force_refresh=refresh), "provider": prov})
         elif self.path.startswith("/job/"):

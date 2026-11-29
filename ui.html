@@ -5884,19 +5884,22 @@
     (flatModels || []).forEach(function(m) {
       if (!m || !m.id) return;
       var label = String(m.label || m.id).trim();
-      var match = label.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+      var match = label.match(/^(.+?)\s*\((Low|Medium|High|XHigh|Max|Neon|Carbon|Argon|Local)\)\s*$/i);
       var baseName = match ? match[1].trim() : label;
       var tier = match ? match[2].trim() : '';
-      if (!byName[baseName]) {
-        byName[baseName] = {
+      var prov = m.provider || (typeof activeProvider === 'string' ? activeProvider : 'antigravity');
+      var groupKey = prov + '::' + baseName;
+      if (!byName[groupKey]) {
+        byName[groupKey] = {
           name: baseName,
-          baseId: m.id.replace(/-(?:low|medium|high|xhigh)$/i, ''),
+          provider: prov,
+          baseId: m.id.replace(/-(?:low|medium|high|xhigh|max)$/i, ''),
           tiers: [],
           variants: {}
         };
-        groups.push(byName[baseName]);
+        groups.push(byName[groupKey]);
       }
-      var g = byName[baseName];
+      var g = byName[groupKey];
       var tierKey = tier || 'Default';
       if (g.tiers.indexOf(tierKey) === -1 && tier) g.tiers.push(tier);
       g.variants[tierKey] = m.id;
@@ -5928,6 +5931,31 @@
       });
     }
     if (rowEl) {
+      var rowProv = rowEl.getAttribute('data-provider');
+      if (rowProv && rowProv !== activeProvider && typeof setProviderSelection === 'function') {
+        activeProvider = rowProv;
+        try { localStorage.setItem('copilot_provider', activeProvider); } catch (e) {}
+        if (providerMenu) {
+          providerMenu.querySelectorAll('.c-provider-opt').forEach(function(opt) {
+            var isMatch = opt.getAttribute('data-value') === rowProv;
+            var existingChk = opt.querySelector('.c-provider-check');
+            if (isMatch) {
+              opt.classList.add('active');
+              if (!existingChk) {
+                var c = document.createElement('span');
+                c.className = 'c-provider-check';
+                c.textContent = '✓';
+                opt.appendChild(c);
+              }
+              if (providerLabelEl) providerLabelEl.textContent = opt.getAttribute('data-label') || rowProv;
+            } else {
+              opt.classList.remove('active');
+              if (existingChk) existingChk.remove();
+            }
+          });
+        }
+        if (typeof updateProviderStatusBadge === 'function') updateProviderStatusBadge();
+      }
       rowEl.classList.add('selected');
       var rightSide = rowEl.querySelector('.ag-model-right');
       if (rightSide) {
@@ -6013,6 +6041,7 @@
       row.className = 'ag-model-row' + (hasTiers ? ' has-sub' : '') + (isSelectedGroup ? ' selected' : '');
       row.setAttribute('data-base', g.baseId);
       row.setAttribute('data-id', chosenId);
+      row.setAttribute('data-provider', g.provider || 'antigravity');
       row.setAttribute('data-name', g.name);
       row.setAttribute('data-effort', selectedTierForGroup);
 
@@ -6053,8 +6082,8 @@
 
   function loadAndRenderModels(forceRefresh) {
     if (!modelMenu) return Promise.resolve();
-    var prov = typeof activeProvider === 'string' ? activeProvider : 'antigravity';
-    var cacheKey = 'copilot_cached_models_v1_' + prov;
+    var queryProv = (typeof activeProvider === 'string' && activeProvider === 'custom') ? 'custom' : 'all';
+    var cacheKey = 'copilot_cached_models_v2_' + queryProv;
     if (!forceRefresh) {
       try {
         var cachedRaw = localStorage.getItem(cacheKey);
@@ -6064,7 +6093,7 @@
         }
       } catch (e) {}
     }
-    var url = BRIDGE_URL + '/models?provider=' + encodeURIComponent(prov) + (forceRefresh ? '&refresh=1' : '');
+    var url = BRIDGE_URL + '/models?provider=' + encodeURIComponent(queryProv) + (forceRefresh ? '&refresh=1' : '');
     return fetch(url)
       .then(function(r) { return r.json(); })
       .then(function(data) {
