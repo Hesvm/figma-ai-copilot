@@ -140,13 +140,11 @@ IMPORTANT RULES:
 
 
 CACHED_MODELS_TS = 0
-MODELS_TTL_SECONDS = 60
+MODELS_TTL_SECONDS = 300
+MODELS_REFRESHING = False
 
-def parse_agy_models(force_refresh=False):
-    global CACHED_MODELS, CACHED_MODELS_TS
-    now = time.time()
-    if not force_refresh and CACHED_MODELS is not None and (now - CACHED_MODELS_TS) < MODELS_TTL_SECONDS:
-        return CACHED_MODELS
+def _refresh_agy_models_sync():
+    global CACHED_MODELS, CACHED_MODELS_TS, MODELS_REFRESHING
     try:
         env = os.environ.copy()
         env["PATH"] = EXTRA_PATH + ":" + env.get("PATH", "")
@@ -162,10 +160,22 @@ def parse_agy_models(force_refresh=False):
                 models.append({"id": m.group(1), "label": m.group(2).strip()})
         if models:
             CACHED_MODELS = models
-            CACHED_MODELS_TS = now
+            CACHED_MODELS_TS = time.time()
         return models or CACHED_MODELS or []
     except Exception:
         return CACHED_MODELS or []
+    finally:
+        MODELS_REFRESHING = False
+
+def parse_agy_models(force_refresh=False):
+    global MODELS_REFRESHING
+    now = time.time()
+    if CACHED_MODELS is not None and not force_refresh:
+        if (now - CACHED_MODELS_TS) >= MODELS_TTL_SECONDS and not MODELS_REFRESHING:
+            MODELS_REFRESHING = True
+            threading.Thread(target=_refresh_agy_models_sync, daemon=True).start()
+        return CACHED_MODELS
+    return _refresh_agy_models_sync()
 
 
 def get_models_for_provider(provider="antigravity", force_refresh=False):

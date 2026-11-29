@@ -6057,11 +6057,22 @@
   function loadAndRenderModels(forceRefresh) {
     if (!modelMenu) return Promise.resolve();
     var prov = typeof activeProvider === 'string' ? activeProvider : 'antigravity';
+    var cacheKey = 'copilot_cached_models_v1_' + prov;
+    if (!forceRefresh) {
+      try {
+        var cachedRaw = localStorage.getItem(cacheKey);
+        if (cachedRaw) {
+          var cachedList = JSON.parse(cachedRaw);
+          if (Array.isArray(cachedList) && cachedList.length > 0) renderDynamicModels(cachedList);
+        }
+      } catch (e) {}
+    }
     var url = BRIDGE_URL + '/models?provider=' + encodeURIComponent(prov) + (forceRefresh ? '&refresh=1' : '');
     return fetch(url)
       .then(function(r) { return r.json(); })
       .then(function(data) {
         if (data && Array.isArray(data.models) && data.models.length > 0) {
+          try { localStorage.setItem(cacheKey, JSON.stringify(data.models)); } catch (e) {}
           renderDynamicModels(data.models);
         }
       })
