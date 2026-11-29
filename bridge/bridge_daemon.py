@@ -186,8 +186,11 @@ def parse_cursor_models():
         env = os.environ.copy()
         env["PATH"] = EXTRA_PATH + ":" + env.get("PATH", "")
         p = subprocess.run([bin_path, "models"], capture_output=True, text=True, timeout=10, env=env)
+        combined_out = p.stdout + "\n" + p.stderr
+        if "not authenticated" in combined_out.lower() or "not logged in" in combined_out.lower():
+            return []
         models = []
-        for line in (p.stdout + "\n" + p.stderr).splitlines():
+        for line in combined_out.splitlines():
             clean = re.sub(r"\x1b\[[0-9;]*[a-zA-Z]|\r", "", line).strip()
             m = re.match(r"^[*-]\s+([a-zA-Z0-9._-]+)(?:\s+\(([^)]+)\))?", clean)
             if m:
