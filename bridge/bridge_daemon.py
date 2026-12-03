@@ -27,10 +27,38 @@ def find_cli(name):
     env_path = EXTRA_PATH + ":" + os.environ.get("PATH", "")
     return shutil.which(name, path=env_path)
 
+CURSOR_CLI_PROBE_CACHE = {}
+
+def find_cursor_cli():
+    """Return Cursor Agent CLI path only if verified (avoid matching unrelated `agent` binaries like Grok CLI)."""
+    direct = find_cli("cursor-agent")
+    if direct:
+        return direct
+    agent_bin = find_cli("agent")
+    if not agent_bin:
+        return None
+    try:
+        real = os.path.realpath(agent_bin)
+        real_l = real.lower()
+        if "grok" in real_l:
+            return None
+        cache_key = (agent_bin, real, os.path.getmtime(real) if os.path.exists(real) else 0)
+        if cache_key in CURSOR_CLI_PROBE_CACHE:
+            return agent_bin if CURSOR_CLI_PROBE_CACHE[cache_key] else None
+        env = os.environ.copy()
+        env["PATH"] = EXTRA_PATH + ":" + env.get("PATH", "")
+        p = subprocess.run([agent_bin, "--version"], capture_output=True, text=True, timeout=3, env=env)
+        ver = (p.stdout + "\n" + p.stderr).lower()
+        is_cursor = ("cursor" in ver or "cursor" in real_l) and "grok" not in ver
+        CURSOR_CLI_PROBE_CACHE[cache_key] = is_cursor
+        return agent_bin if is_cursor else None
+    except Exception:
+        return None
+
 def detect_providers():
     agy_path = find_cli("agy") or (AGY_BIN if os.path.exists(AGY_BIN) else None)
     claude_path = find_cli("claude")
-    cursor_path = find_cli("cursor-agent") or find_cli("agent")
+    cursor_path = find_cursor_cli()
     codex_path = find_cli("codex")
     gemini_path = find_cli("gemini")
     ollama_path = find_cli("ollama")
@@ -179,7 +207,7 @@ def parse_agy_models(force_refresh=False):
 
 
 def parse_cursor_models():
-    bin_path = find_cli("cursor-agent") or find_cli("agent")
+    bin_path = find_cursor_cli()
     if not bin_path:
         return []
     try:
@@ -448,9 +476,9 @@ def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, mode
                 else:
                     cmd.extend(["--model", model_id])
         elif provider == "cursor":
-            bin_path = find_cli("cursor-agent") or find_cli("agent")
+            bin_path = find_cursor_cli()
             if not bin_path:
-                raise RuntimeError("Cursor Agent CLI ('cursor-agent' or 'agent') not found in PATH.")
+                raise RuntimeError("Cursor Agent CLI ('cursor-agent') not found in PATH.")
             cmd = [bin_path, "-p", full_prompt, "--output-format", "json"]
             if model_id and model_id not in ("default", "cursor-default"):
                 cmd.extend(["--model", model_id])

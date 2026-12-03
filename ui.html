@@ -5758,7 +5758,10 @@
           });
           if (providerMenu) {
             providerMenu.querySelectorAll('.c-provider-opt').forEach(function(opt) {
-              var info = detectedProvidersMap[opt.getAttribute('data-value')];
+              var provVal = opt.getAttribute('data-value');
+              var info = detectedProvidersMap[provVal];
+              var shouldShow = (provVal === 'custom') || Boolean(info && info.available);
+              opt.style.display = shouldShow ? '' : 'none';
               var dot = opt.querySelector('.c-provider-dot');
               if (info && dot) {
                 if (info.available) dot.classList.add('ok');
@@ -7360,7 +7363,11 @@
       }
     } else {
       var cliOrder = ['antigravity', 'claude', 'cursor', 'codex', 'gemini', 'ollama'];
-      var pillsHtml = cliOrder.map(function(id) {
+      var detectedCliOrder = cliOrder.filter(function(id) {
+        return detectedProvidersMap[id] && detectedProvidersMap[id].available;
+      });
+      var renderCliOrder = detectedCliOrder.length ? detectedCliOrder : cliOrder;
+      var pillsHtml = renderCliOrder.map(function(id) {
         var info = detectedProvidersMap[id];
         var ok = info && info.available;
         var nm = (info && info.name) ? info.name.replace(' CLI', '') : id;
