@@ -3352,22 +3352,43 @@
         .catch(function(err) { return { success: false, error: err.message || String(err) }; });
     };
 
-    // Set image fill on nodes — decodes base64 in browser context (atob available here)
-    // then sends raw bytes to plugin where figma.createImage() is called
-    window.setImageFill = (nodeIds, imageData, scaleMode) => {
-      // Decode base64 to Uint8Array in browser context where atob() is available
-      var binaryStr = atob(imageData);
-      var bytes = new Uint8Array(binaryStr.length);
-      for (var i = 0; i < binaryStr.length; i++) {
-        bytes[i] = binaryStr.charCodeAt(i);
+    // Set image fill on nodes — supports base64 strings, http(s) URLs, and local paths
+    // (routed through http://localhost:9444/image so Figma gets full-resolution assets cleanly).
+    window.setImageFill = async (nodeIds, imageData, scaleMode) => {
+      try {
+        var bytes;
+        var src = typeof imageData === 'string' ? imageData.trim() : '';
+        var isUrl = /^https?:\/\//i.test(src);
+        var isLocalPath = !isUrl && src && !src.startsWith('/9j/') && !src.startsWith('iVBOR') && !src.startsWith('R0lGOD') && (src.startsWith('/') || src.startsWith('~/') || src.startsWith('file://'));
+
+        if (isUrl || isLocalPath) {
+          var fetchUrl = /^http:\/\/localhost:9444\/image/i.test(src)
+            ? src
+            : (isUrl
+                ? 'http://localhost:9444/image?url=' + encodeURIComponent(src)
+                : 'http://localhost:9444/image?path=' + encodeURIComponent(src.replace(/^file:\/\//i, '')));
+          var resp = await fetch(fetchUrl);
+          if (!resp.ok) {
+            return { success: false, error: 'Bridge /image fetch failed (HTTP ' + resp.status + ')' };
+          }
+          bytes = new Uint8Array(await resp.arrayBuffer());
+        } else {
+          var cleanB64 = src.replace(/^data:image\/[a-z0-9+.-]+;base64,/i, '');
+          var binaryStr = atob(cleanB64);
+          bytes = new Uint8Array(binaryStr.length);
+          for (var i = 0; i < binaryStr.length; i++) {
+            bytes[i] = binaryStr.charCodeAt(i);
+          }
+        }
+        // Send as plain Array (postMessage can't always transfer typed arrays cleanly)
+        return await window.sendPluginCommand('SET_IMAGE_FILL', {
+          nodeIds: Array.isArray(nodeIds) ? nodeIds : [nodeIds],
+          imageBytes: Array.from(bytes),
+          scaleMode: scaleMode || 'FILL'
+        }, 60000);
+      } catch (err) {
+        return { success: false, error: err && err.message ? err.message : String(err) };
       }
-      // Send as plain Array (postMessage can't always transfer typed arrays cleanly)
-      return window.sendPluginCommand('SET_IMAGE_FILL', {
-        nodeIds: Array.isArray(nodeIds) ? nodeIds : [nodeIds],
-        imageBytes: Array.from(bytes),
-        scaleMode: scaleMode || 'FILL'
-      }, 60000)
-        .catch(function(err) { return { success: false, error: err.message || String(err) }; });
     };
 
     // Set component instance properties (TEXT, BOOLEAN, INSTANCE_SWAP, VARIANT)
