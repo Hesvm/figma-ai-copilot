@@ -854,7 +854,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             image_b64 = data.get("image")
             image_mime = data.get("imageMime", "image/png")
             images_list = data.get("images") or []
-            model_id = data.get("model") or "gemini-4-neon-medium"
+            model_id = data.get("model") or "gemini-4-hydrogen-medium"
             provider = data.get("provider") or "antigravity"
             custom_cmd = data.get("customCommand") or ""
             skills = data.get("skills") or []
