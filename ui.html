@@ -2669,8 +2669,8 @@
             <!-- Model Selector Dropdown -->
             <div class="ag-model-selector">
               <button class="ag-model-btn" id="ag-model-trigger" type="button">
-                <span class="ag-model-name" id="selected-model-name">Gemini 3.8 Flash</span>
-                <span class="ag-model-tier" id="selected-model-tier">Low</span>
+                <span class="ag-model-name" id="selected-model-name">Gemini 4 Neon</span>
+                <span class="ag-model-tier" id="selected-model-tier">Medium</span>
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="18 15 12 9 6 15"></polyline>
                 </svg>
@@ -2680,15 +2680,16 @@
               
               <!-- Real Antigravity Models Dropdown Menu -->
               <div class="ag-dropdown-menu" id="ag-model-menu">
-                <div class="ag-menu-header">Model</div>
+                <div class="ag-menu-header"><span>Model</span></div>
 
-                <!-- Gemini 4 Neon -->
-                <div class="ag-model-row has-sub" data-base="gemini-4-neon" data-name="Gemini 4 Neon" data-effort="Medium">
+                <!-- Gemini 4 Neon (Default Latest) -->
+                <div class="ag-model-row has-sub selected" data-base="gemini-4-neon" data-name="Gemini 4 Neon" data-effort="Medium">
                   <div class="ag-model-left">
                     <span class="ag-model-title">Gemini 4 Neon</span>
                     <span class="ag-model-effort">Medium</span>
                   </div>
                   <div class="ag-model-right">
+                    <span class="ag-check-icon">✓</span>
                     <span class="ag-badge-new">New ⓘ</span>
                     <span class="ag-arrow-icon">›</span>
                   </div>
@@ -2701,10 +2702,10 @@
                   </div>
                 </div>
 
-                <!-- Gemini 4 Argon -->
-                <div class="ag-model-row has-sub" data-base="gemini-4-argon" data-name="Gemini 4 Argon" data-effort="Medium">
+                <!-- Gemini 4 Carbon -->
+                <div class="ag-model-row has-sub" data-base="gemini-4-carbon" data-name="Gemini 4 Carbon" data-effort="Medium">
                   <div class="ag-model-left">
-                    <span class="ag-model-title">Gemini 4 Argon</span>
+                    <span class="ag-model-title">Gemini 4 Carbon</span>
                     <span class="ag-model-effort">Medium</span>
                   </div>
                   <div class="ag-model-right">
@@ -2735,24 +2736,6 @@
                     <div class="ag-sub-item active" data-effort="Medium">Medium</div>
                     <div class="ag-sub-item" data-effort="High">High</div>
                     <div class="ag-sub-item" data-effort="XHigh">XHigh</div>
-                  </div>
-                </div>
-
-                <!-- Gemini 3.8 Flash (Active) -->
-                <div class="ag-model-row has-sub selected" data-base="gemini-3.8-flash" data-name="Gemini 3.8 Flash" data-effort="Low">
-                  <div class="ag-model-left">
-                    <span class="ag-model-title">Gemini 3.8 Flash</span>
-                    <span class="ag-model-effort">Low</span>
-                  </div>
-                  <div class="ag-model-right">
-                    <span class="ag-check-icon">✓</span>
-                    <span class="ag-arrow-icon">›</span>
-                  </div>
-                  <div class="ag-submenu">
-                    <div class="ag-submenu-title">Effort Level</div>
-                    <div class="ag-sub-item active" data-effort="Low">Low</div>
-                    <div class="ag-sub-item" data-effort="Medium">Medium</div>
-                    <div class="ag-sub-item" data-effort="High">High</div>
                   </div>
                 </div>
               </div>
@@ -5493,7 +5476,12 @@
     var elDonate = document.getElementById('txt-settings-donate'); if (elDonate) elDonate.textContent = isFa ? 'حمایت' : 'Support';
     var elSetupHint = document.getElementById('c-bridge-setup-hint'); if (elSetupHint) elSetupHint.textContent = dict.setupHint;
     var elCopySetup = document.getElementById('c-copy-setup-btn'); if (elCopySetup) elCopySetup.textContent = dict.copySetup;
-    var elMenuHdr = document.querySelector('#ag-model-menu .ag-menu-header'); if (elMenuHdr) elMenuHdr.textContent = dict.model;
+    var elMenuHdr = document.querySelector('#ag-model-menu .ag-menu-header');
+    if (elMenuHdr) {
+      var elMenuSpan = elMenuHdr.querySelector('span');
+      if (elMenuSpan) elMenuSpan.textContent = dict.model;
+      else elMenuHdr.textContent = dict.model;
+    }
     if (skillSearch) skillSearch.placeholder = dict.searchSkills;
 
     var lightBtn = document.querySelector('#theme-seg .c-seg-btn[data-theme="light"]');
@@ -5871,10 +5859,10 @@
   var selectedModelName = document.getElementById('selected-model-name');
   var selectedModelTier = document.getElementById('selected-model-tier');
 
-  var currentBaseModel = 'gemini-3.8-flash';
-  var currentEffort = 'low';
-  var currentDisplayName = 'Gemini 3.8 Flash';
-  var activeModel = 'gemini-3.8-flash-low';
+  var currentBaseModel = 'gemini-4-neon';
+  var currentEffort = 'medium';
+  var currentDisplayName = 'Gemini 4 Neon';
+  var activeModel = 'gemini-4-neon-medium';
 
   if (modelMenu) {
     modelMenu.style.maxHeight = '310px';

@@ -6,15 +6,19 @@ Connects the Figma plugin directly to the local `agy` CLI with ZERO API keys.
 """
 import base64
 import glob
+import ipaddress
 import json
+import mimetypes
 import os
 import re
 import shlex
 import shutil
+import socket
 import subprocess
 import threading
 import time
 import urllib.parse
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HTTP_PORT = 9444
@@ -158,7 +162,7 @@ IMPORTANT RULES:
 
 6. BUILT-IN PIXEL-PERFECT IMAGE/CODE-TO-DESIGN SKILL:
    - NEVER paste a flat screenshot of the whole UI, screen, or mockup as a single image. Always construct every container, phone bezel, header, tab pill, button, card, badge, and text layer as **native editable Figma nodes & Auto Layout**.
-   - ONLY use `IMAGE` fills (`scaleMode: 'FILL'`) for genuine **photographic or illustrative sub-assets** inside the UI (such as event posters, card thumbnails, product photos, user avatars, or 3D artwork) via `await figma.createImageAsync(url)` or `figma.createImage(figma.base64Decode(b64))` cached in `figma.root.setPluginData('project_assets', ...)`.
+   - ONLY use `IMAGE` fills (`scaleMode: 'FILL'`) for genuine **photographic or illustrative sub-assets** inside the UI (such as event posters, card thumbnails, product photos, user avatars, or 3D artwork) via `await figma.createImageAsync('http://localhost:9444/image?url=' + encodeURIComponent(url))` (or `?path=` for local images) or `figma.createImage(figma.base64Decode(b64))` cached in `figma.root.setPluginData('project_assets', ...)`.
    - Never simplify, omit details, or produce generic wireframes when reconstructing a reference screenshot, UI, or codebase. Match exact hex colors, typography weights, corner radii, drop shadows, spacing, and z-order to the pixel.
    - REAL VECTOR ICONS: Use `figma.createNodeFromSvg(svgString)` for crisp icons, logos, and social marks instead of fallback text/emoji.
    - OVERLAPS & Z-ORDER: For overlapping elements (floating badges, tilted mockups, overlapping avatars), use a `layoutMode = 'NONE'` wrapper frame with explicit x/y coordinates and append top-most layers last.
@@ -526,66 +530,78 @@ def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, mode
                 JOB_PROCS[job_id] = proc
             accumulated_lines = []
             partial_text = ""
-            if proc.stdout:
-                for line in proc.stdout:
-                    line_s = line.strip()
-                    if not line_s:
-                        continue
-                    accumulated_lines.append(line_s)
-                    try:
-                        evt = json.loads(line_s)
-                        if not isinstance(evt, dict):
+            try:
+                if proc.stdout:
+                    for line in proc.stdout:
+                        line_s = line.strip()
+                        if not line_s:
                             continue
-                        etype = evt.get("event") or evt.get("type") or ""
-                        step_upd = evt.get("step_update") if isinstance(evt.get("step_update"), dict) else {}
-                        # Handle tool call events
-                        tname = (
-                            evt.get("tool_name")
-                            or evt.get("name")
-                            or step_upd.get("tool_name")
-                            or ""
-                        )
-                        if etype in ("tool_call", "tool_use", "function_call") or tname:
-                            tname = tname or "tool"
-                            with JOB_LOCK:
-                                JOBS[job_id]["steps"].append({
-                                    "verb": "Ran",
-                                    "icon": "tool",
-                                    "target": tname,
-                                    "detail": ""
-                                })
-                        # Handle streaming text delta events (agy uses step_update.text_delta)
-                        delta_chunk = (
-                            step_upd.get("text_delta")
-                            or evt.get("delta")
-                            or evt.get("text")
-                            or (evt.get("content_block") or {}).get("text")
-                            or ""
-                        )
-                        if isinstance(delta_chunk, str) and delta_chunk and etype != "result":
-                            partial_text += delta_chunk
-                            clean_partial = re.sub(r"```[\s\S]*$", "", partial_text)
-                            clean_partial = clean_reply_text(clean_partial)
-                            if clean_partial:
+                        accumulated_lines.append(line_s)
+                        try:
+                            evt = json.loads(line_s)
+                            if not isinstance(evt, dict):
+                                continue
+                            etype = evt.get("event") or evt.get("type") or ""
+                            step_upd = evt.get("step_update") if isinstance(evt.get("step_update"), dict) else {}
+                            if etype == "error" and evt.get("error"):
+                                err_obj = evt["error"]
+                                raise RuntimeError(err_obj.get("message") if isinstance(err_obj, dict) else str(err_obj))
+                            # Handle tool call events
+                            tname = (
+                                evt.get("tool_name")
+                                or evt.get("name")
+                                or step_upd.get("tool_name")
+                                or ""
+                            )
+                            if etype in ("tool_call", "tool_use", "function_call") or tname:
+                                tname = tname or "tool"
                                 with JOB_LOCK:
-                                    JOBS[job_id]["stream_text"] = clean_partial
-                        # Handle final result event
-                        if etype == "result" and isinstance(evt.get("result"), dict):
-                            res_obj = evt["result"]
-                            if res_obj.get("status") == "ERROR" and res_obj.get("error"):
-                                raise RuntimeError(res_obj["error"])
-                            raw_response = res_obj.get("response") or partial_text
-                            if res_obj.get("conversation_id"):
-                                CONVERSATION_ID = res_obj["conversation_id"]
-                    except RuntimeError:
-                        raise
+                                    JOBS[job_id]["steps"].append({
+                                        "verb": "Ran",
+                                        "icon": "tool",
+                                        "target": tname,
+                                        "detail": ""
+                                    })
+                            # Handle streaming text delta events (agy uses step_update.text_delta)
+                            delta_chunk = (
+                                step_upd.get("text_delta")
+                                or evt.get("delta")
+                                or evt.get("text")
+                                or (evt.get("content_block") or {}).get("text")
+                                or ""
+                            )
+                            if isinstance(delta_chunk, str) and delta_chunk and etype != "result":
+                                partial_text += delta_chunk
+                                clean_partial = re.sub(r"```[\s\S]*$", "", partial_text)
+                                clean_partial = clean_reply_text(clean_partial)
+                                if clean_partial:
+                                    with JOB_LOCK:
+                                        JOBS[job_id]["stream_text"] = clean_partial
+                            # Handle final result event
+                            if etype == "result" and isinstance(evt.get("result"), dict):
+                                res_obj = evt["result"]
+                                if res_obj.get("status") == "ERROR" and res_obj.get("error"):
+                                    raise RuntimeError(res_obj["error"])
+                                raw_response = res_obj.get("response") or partial_text
+                                if res_obj.get("conversation_id"):
+                                    CONVERSATION_ID = res_obj["conversation_id"]
+                        except RuntimeError:
+                            raise
+                        except Exception:
+                            pass
+                proc.wait(timeout=180)
+                returncode = proc.returncode
+                stderr_text = proc.stderr.read().strip() if proc.stderr else ""
+                if not raw_response:
+                    raw_response = partial_text or "\n".join(accumulated_lines)
+            finally:
+                with JOB_LOCK:
+                    JOB_PROCS.pop(job_id, None)
+                if proc.poll() is None:
+                    try:
+                        proc.terminate()
                     except Exception:
                         pass
-            proc.wait(timeout=180)
-            returncode = proc.returncode
-            stderr_text = proc.stderr.read().strip() if proc.stderr else ""
-            if not raw_response:
-                raw_response = partial_text or "\n".join(accumulated_lines)
         else:
             proc = subprocess.run(cmd, input=stdin_input, capture_output=True, text=True, timeout=180, env=env)
             returncode = proc.returncode
@@ -651,9 +667,106 @@ def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, mode
             })
 
 
+ALLOWED_IMAGE_ROOTS = [
+    os.path.realpath(TMP_DIR),
+    os.path.realpath(os.path.expanduser("~/.gemini/antigravity/brain")),
+    os.path.realpath(os.path.expanduser("~/🍏 My Mac")),
+    os.path.realpath(os.path.expanduser("~/Downloads")),
+    os.path.realpath(os.path.expanduser("~/Desktop")),
+]
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
+
+
+def _detect_image_mime(data, fallback_name=""):
+    """Verify magic bytes or safe extension and return an image MIME type."""
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    head = data[:512].lstrip()
+    if head.startswith(b"<svg") or (head.startswith(b"<?xml") and b"<svg" in data[:1024]):
+        return "image/svg+xml"
+    ext = os.path.splitext(fallback_name.lower())[1]
+    if ext in IMAGE_EXTENSIONS:
+        guessed, _ = mimetypes.guess_type(fallback_name)
+        if guessed and guessed.startswith("image/"):
+            return guessed
+    return None
+
+
+def _is_public_hostname(host):
+    """Reject loopback/private/link-local hosts to avoid SSRF on /image?url=..."""
+    if not host:
+        return False
+    try:
+        infos = socket.getaddrinfo(host, None)
+        for info in infos:
+            ip = ipaddress.ip_address(info[4][0].split("%", 1)[0])
+            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+                return False
+        return True
+    except Exception:
+        return False
+
+
 class BridgeHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
+
+    def _send_bytes(self, code, content_type, data):
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Cache-Control", "public, max-age=300")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _serve_image_proxy(self, qs):
+        local_path = (qs.get("path") or [""])[0].strip()
+        remote_url = (qs.get("url") or [""])[0].strip()
+
+        if local_path:
+            real_p = os.path.realpath(os.path.expanduser(local_path))
+            if not any(real_p == r or real_p.startswith(r + os.sep) for r in ALLOWED_IMAGE_ROOTS):
+                self._send_json(403, {"error": "Path outside allowed image directories"})
+                return
+            if not os.path.isfile(real_p):
+                self._send_json(404, {"error": "Image file not found"})
+                return
+            with open(real_p, "rb") as f:
+                raw = f.read(15 * 1024 * 1024)
+            mime = _detect_image_mime(raw, real_p)
+            if not mime:
+                self._send_json(415, {"error": "Unsupported or non-image file"})
+                return
+            self._send_bytes(200, mime, raw)
+            return
+
+        if remote_url:
+            parsed = urllib.parse.urlparse(remote_url)
+            if parsed.scheme not in ("http", "https") or not _is_public_hostname(parsed.hostname):
+                self._send_json(400, {"error": "Invalid or non-public image URL"})
+                return
+            try:
+                req = urllib.request.Request(remote_url, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    raw = resp.read(15 * 1024 * 1024)
+                    ctype = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+                mime = _detect_image_mime(raw, parsed.path) or (ctype if ctype.startswith("image/") else None)
+                if not mime:
+                    self._send_json(415, {"error": "Remote response is not a supported image"})
+                    return
+                self._send_bytes(200, mime, raw)
+            except Exception as e:
+                self._send_json(502, {"error": f"Failed to fetch image: {e}"})
+            return
+
+        self._send_json(400, {"error": "Missing 'path' or 'url' query parameter"})
 
     def _send_json(self, code, payload):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -685,6 +798,9 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"providers": detect_providers()})
         elif self.path == "/skills":
             self._send_json(200, {"skills": list_installed_skills()})
+        elif self.path.startswith("/image"):
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            self._serve_image_proxy(qs)
         elif self.path.startswith("/models"):
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             prov = (qs.get("provider") or ["all"])[0]
@@ -738,7 +854,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             image_b64 = data.get("image")
             image_mime = data.get("imageMime", "image/png")
             images_list = data.get("images") or []
-            model_id = data.get("model") or "gemini-3.8-flash-low"
+            model_id = data.get("model") or "gemini-4-neon-medium"
             provider = data.get("provider") or "antigravity"
             custom_cmd = data.get("customCommand") or ""
             skills = data.get("skills") or []
@@ -768,7 +884,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
 
 def main():
-    threading.Thread(target=parse_agy_models, daemon=True).start()
+    threading.Thread(target=lambda: get_models_for_provider("all", force_refresh=True), daemon=True).start()
     ThreadingHTTPServer.allow_reuse_address = True
     server = ThreadingHTTPServer(("", HTTP_PORT), BridgeHandler)
     print(f"Figma AI Copilot Antigravity CLI Bridge listening on http://localhost:{HTTP_PORT}", flush=True)
