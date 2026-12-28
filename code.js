@@ -13,8 +13,15 @@ var PLUGIN_VERSION = '1.41.5'; // Last release in which plugin files changed.
 
 console.log('🌉 [Desktop Bridge] Plugin loaded (v' + PLUGIN_VERSION + ')');
 
-// Show minimal UI - compact status indicator
+// Show minimal UI - compact status indicator (or restore collapsed bridge dimensions)
+var _copilotUiSize = { width: 420, height: 680 };
 figma.showUI(__html__, { width: 420, height: 680, visible: true, themeColors: true });
+figma.clientStorage.getAsync('copilotCollapsed').then(function(isCollapsed) {
+  if (isCollapsed === true) {
+    _copilotUiSize = { width: 292, height: 54 };
+    figma.ui.resize(292, 54);
+  }
+}).catch(function() {});
 
 // ============================================================================
 // CONSOLE CAPTURE — Intercept console.* in the QuickJS sandbox and forward
@@ -4319,10 +4326,16 @@ figma.ui.onmessage = async (msg) => {
   }
 
   // ============================================================================
-  // RESIZE_UI - Dynamically resize the plugin window (e.g., Cloud Mode toggle)
+  // RESIZE_UI - Dynamically resize the plugin window (expanded vs collapsed bridge)
   // ============================================================================
   else if (msg.type === 'RESIZE_UI') {
-    figma.ui.resize(420, 680);
+    var reqW = (typeof msg.width === 'number' && msg.width >= 200 && msg.width <= 1200) ? Math.round(msg.width) : 420;
+    var reqH = (typeof msg.height === 'number' && msg.height >= 44 && msg.height <= 1200) ? Math.round(msg.height) : 680;
+    _copilotUiSize = { width: reqW, height: reqH };
+    figma.ui.resize(reqW, reqH);
+    if (typeof msg.collapsed === 'boolean') {
+      figma.clientStorage.setAsync('copilotCollapsed', msg.collapsed).catch(function() {});
+    }
   }
 
   // ============================================================================
@@ -4347,7 +4360,7 @@ figma.ui.onmessage = async (msg) => {
       });
       // Short delay to let the response message be sent before reload
       setTimeout(function() {
-        figma.showUI(__html__, { width: 420, height: 680, visible: true, themeColors: true });
+        figma.showUI(__html__, { width: _copilotUiSize.width, height: _copilotUiSize.height, visible: true, themeColors: true });
       }, 100);
     } catch (error) {
       var errorMsg = error && error.message ? error.message : String(error);

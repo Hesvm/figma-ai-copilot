@@ -604,6 +604,220 @@
         box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12);
         overflow: hidden;
       }
+
+      body.copilot-collapsed #copilot-main-container {
+        max-width: 292px;
+        height: 54px;
+        margin: 24px auto;
+        border-radius: 16px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+      }
+    }
+
+    /* Compact Agent Bridge Mode (Collapsed Chat) */
+    .c-collapsed-bar {
+      display: none;
+      width: 100%;
+      height: 54px;
+      padding: 0 10px 0 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--c-bg);
+      color: var(--c-text);
+      flex-shrink: 0;
+    }
+
+    #copilot-main-container[dir="rtl"] .c-collapsed-bar {
+      direction: rtl;
+      padding: 0 12px 0 10px;
+    }
+
+    body.copilot-collapsed .c-collapsed-bar {
+      display: flex;
+    }
+
+    body.copilot-collapsed #copilot-main-container {
+      height: 100%;
+      border-radius: 0;
+    }
+
+    @media (min-width: 460px) {
+      body.copilot-collapsed #copilot-main-container {
+        height: 54px;
+        border-radius: 16px;
+      }
+    }
+
+    body.copilot-collapsed .bridge-header-bar,
+    body.copilot-collapsed #copilot-messages,
+    body.copilot-collapsed #copilot-footer {
+      display: none !important;
+    }
+
+    .c-collapsed-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .c-collapsed-mascot {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .c-collapsed-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .c-collapsed-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+    }
+
+    .c-collapsed-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #9ca3af;
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .c-collapsed-dot.active {
+      background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+    }
+
+    .c-collapsed-dot.loading {
+      background: #f59e0b;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    .c-collapsed-dot.error {
+      background: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
+    }
+
+    .c-collapsed-dot.paused {
+      background: #9ca3af;
+    }
+
+    .c-collapsed-dot.busy {
+      background: #ec4899;
+      box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.2);
+      animation: pulse 1.1s ease-in-out infinite;
+    }
+
+    .c-collapsed-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--c-text);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .c-collapsed-sub {
+      font-size: 10px;
+      font-weight: 450;
+      color: var(--c-text-muted);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .c-collapsed-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .c-mini-icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--c-border);
+      background: var(--c-surface-soft);
+      color: var(--c-text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.18s var(--spring-bounce), background 0.15s, color 0.15s;
+    }
+
+    .c-mini-icon-btn:hover {
+      background: var(--c-menu-hover);
+      color: var(--c-text);
+      transform: scale(1.04);
+    }
+
+    .c-mini-icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .c-mini-icon-btn.paused {
+      color: #10b981;
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .c-mini-expand-btn {
+      height: 28px;
+      padding: 0 10px 0 8px;
+      border-radius: 99px;
+      border: 1px solid var(--c-border);
+      background: #EEF1F6;
+      color: #18181B;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.18s var(--spring-bounce), background 0.15s;
+    }
+
+    #copilot-main-container[dir="rtl"] .c-mini-expand-btn {
+      padding: 0 8px 0 10px;
+    }
+
+    .c-mini-expand-btn:hover {
+      background: #E2E7F0;
+      transform: translateY(-0.5px);
+    }
+
+    .c-mini-expand-btn:active {
+      transform: scale(0.95);
+    }
+
+    body.copilot-dark .c-mini-expand-btn {
+      background: #2C2C30;
+      color: #F3F4F6;
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    body.copilot-dark .c-mini-expand-btn:hover {
+      background: #36363B;
     }
 
     /* Minimal Top Header (Mascot + Circular Icon Buttons + Floating Title Pill) */
@@ -2460,7 +2674,56 @@
 <body>
 
   <div id="copilot-main-container" dir="ltr">
-    <!-- Minimal Editorial Header (Mascot + Settings Popover + Title Pill + New Chat) -->
+    <!-- Compact Agent Bridge Bar (Shown when Collapsed) -->
+    <div id="copilot-collapsed-bar" class="c-collapsed-bar">
+      <div class="c-collapsed-left" id="copilot-collapsed-info" title="Double-click to expand chat">
+        <div class="c-collapsed-mascot">
+          <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+            <defs>
+              <linearGradient id="mascotBodyGradMini" x1="18" y1="8" x2="46" y2="56" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FF3B9A"/>
+                <stop offset="100%" stop-color="#FF1F87"/>
+              </linearGradient>
+            </defs>
+            <path d="M17.2 41.5 C17.2 38.5, 15.2 35.8, 12.6 33.4 C10.4 31.3, 9.8 28.4, 11.7 26.8 C13.5 25.3, 16.0 26.5, 17.6 29.0 L18.4 30.3 L18.4 18.8 C18.4 16.6, 20.1 15.0, 22.0 15.0 C23.9 15.0, 25.4 16.6, 25.4 18.8 L25.4 26.8 L25.8 12.6 C25.8 10.3, 27.5 8.6, 29.5 8.6 C31.5 8.6, 33.1 10.3, 33.1 12.6 L33.1 26.2 L33.6 14.5 C33.6 12.3, 35.2 10.6, 37.2 10.6 C39.2 10.6, 40.7 12.3, 40.7 14.5 L40.7 27.6 L41.2 20.4 C41.2 18.4, 42.7 16.9, 44.5 16.9 C46.3 16.9, 47.7 18.4, 47.7 20.4 L47.7 38.6 C47.7 48.2, 40.8 54.8, 32.0 54.8 C23.2 54.8, 17.2 49.0, 17.2 41.5 Z" fill="url(#mascotBodyGradMini)"/>
+            <ellipse cx="27.8" cy="39.2" rx="3.5" ry="4.1" fill="#FFFFFF"/>
+            <circle cx="28.3" cy="39.5" r="1.85" fill="#18181B"/>
+            <ellipse cx="38.2" cy="39.2" rx="3.5" ry="4.1" fill="#FFFFFF"/>
+            <circle cx="37.7" cy="39.5" r="1.85" fill="#18181B"/>
+          </svg>
+        </div>
+        <div class="c-collapsed-meta">
+          <div class="c-collapsed-title-row">
+            <span class="c-collapsed-dot loading" id="copilot-mini-dot"></span>
+            <span class="c-collapsed-title" id="copilot-mini-title">Connecting MCP...</span>
+          </div>
+          <div class="c-collapsed-sub" id="copilot-mini-sub">Waiting for agent</div>
+        </div>
+      </div>
+
+      <div class="c-collapsed-actions">
+        <button type="button" class="c-mini-icon-btn" id="copilot-mini-conn-btn" onclick="if(window.toggleLocalConnection) toggleLocalConnection();" title="Pause / Resume MCP">
+          <svg id="copilot-mini-pause-ico" width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1.2"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1.2"></rect>
+          </svg>
+          <svg id="copilot-mini-play-ico" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+            <polygon points="7 4 20 12 7 20 7 4"></polygon>
+          </svg>
+        </button>
+        <button type="button" class="c-mini-expand-btn" id="copilot-expand-btn" title="Expand chat">
+          <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <span id="txt-mini-expand">Chat</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Minimal Editorial Header (Mascot + Settings Popover + Title Pill + Collapse + New Chat) -->
     <div class="bridge-header-bar">
       <div class="header-side-group">
         <!-- Settings Button with Popover -->
@@ -2587,6 +2850,15 @@
       </div>
 
       <div class="header-side-group">
+        <!-- Collapse to compact MCP bridge mode -->
+        <button class="c-circle-btn" id="copilot-collapse-btn" title="Collapse chat (keep agent bridge active)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 14 10 14 10 20"></polyline>
+            <polyline points="20 10 14 10 14 4"></polyline>
+            <line x1="14" y1="10" x2="21" y2="3"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
         <!-- New Chat (Plus SVG) -->
         <button class="c-circle-btn" id="copilot-newchat-btn" title="New chat">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -2992,9 +3264,9 @@
       var chd = document.getElementById('copilot-header-dot');
       var chb = document.getElementById('copilot-conn-btn');
       var chs = document.getElementById('copilot-header-state');
+      var langNow = document.documentElement.lang === 'fa' ? 'fa' : 'en';
       if (chd) chd.className = 'c-status-badge-dot' + (dotClass ? ' ' + dotClass : '');
       if (chs) {
-        var langNow = document.documentElement.lang === 'fa' ? 'fa' : 'en';
         if (langNow === 'fa') {
           chs.textContent = live >= 1 ? 'متصل' : (paused ? 'متوقف' : 'در حال اتصال...');
         } else {
@@ -3003,6 +3275,69 @@
       }
       if (chb) chb.title = text;
 
+      var miniDot = document.getElementById('copilot-mini-dot');
+      var miniTitle = document.getElementById('copilot-mini-title');
+      var miniSub = document.getElementById('copilot-mini-sub');
+      var miniConnBtn = document.getElementById('copilot-mini-conn-btn');
+      var miniPauseIco = document.getElementById('copilot-mini-pause-ico');
+      var miniPlayIco = document.getElementById('copilot-mini-play-ico');
+      var isCopilotBusy = !!window.__copilotBusy;
+
+      if (miniDot) {
+        var miniDotCls = isCopilotBusy ? 'busy' : (dotClass || '');
+        miniDot.className = 'c-collapsed-dot' + (miniDotCls ? ' ' + miniDotCls : '');
+      }
+      if (miniTitle && miniSub) {
+        if (langNow === 'fa') {
+          if (bridgeError) {
+            miniTitle.textContent = 'خطای اتصال';
+            miniSub.textContent = 'پلاگین را ببندید و باز کنید';
+          } else if (paused) {
+            miniTitle.textContent = 'پل متوقف';
+            miniSub.textContent = 'برای اتصال ▶ را بزنید';
+          } else if (live >= 1) {
+            miniTitle.textContent = 'پل ایجنت فعال';
+            miniSub.textContent = isCopilotBusy
+              ? 'در حال اجرای دستور...'
+              : (live > 1 ? ('متصل به ' + live + ' ایجنت') : 'آماده برای ایجنت');
+          } else if (scanning) {
+            miniTitle.textContent = 'در حال اتصال...';
+            miniSub.textContent = 'منتظر ایجنت روی سیستم';
+          } else {
+            miniTitle.textContent = 'متصل نیست';
+            miniSub.textContent = 'تلاش مجدد';
+          }
+        } else {
+          if (bridgeError) {
+            miniTitle.textContent = 'Bridge Error';
+            miniSub.textContent = 'Reopen plugin';
+          } else if (paused) {
+            miniTitle.textContent = 'MCP Paused';
+            miniSub.textContent = 'Click ▶ to resume';
+          } else if (live >= 1) {
+            miniTitle.textContent = 'MCP Active';
+            miniSub.textContent = isCopilotBusy
+              ? 'Copilot working...'
+              : (live > 1 ? (live + ' agents connected') : 'Agent bridge ready');
+          } else if (scanning) {
+            miniTitle.textContent = 'Connecting MCP...';
+            miniSub.textContent = 'Waiting for agent';
+          } else {
+            miniTitle.textContent = 'Disconnected';
+            miniSub.textContent = 'Click ▶ to retry';
+          }
+        }
+      }
+      if (miniConnBtn && miniPauseIco && miniPlayIco) {
+        var showPlay = paused || (!scanning && live === 0);
+        miniPauseIco.style.display = showPlay ? 'none' : 'block';
+        miniPlayIco.style.display = showPlay ? 'block' : 'none';
+        miniConnBtn.classList.toggle('paused', showPlay);
+        miniConnBtn.title = showPlay
+          ? (langNow === 'fa' ? 'ازسرگیری پل ایجنت' : 'Resume MCP bridge')
+          : (langNow === 'fa' ? 'توقف موقت پل ایجنت' : 'Pause MCP bridge');
+      }
+
       stateText.title = text; // full sentence survives ellipsis truncation
 
       var hint = document.getElementById('status-error-hint');
@@ -3010,6 +3345,7 @@
 
       renderStatusMeta(live);
     }
+    window.__deriveAndRenderStatus = deriveAndRenderStatus;
 
     // Small always-visible line under the pill: "Connected to N AI app(s)"
     // plus proof of life ("Last action: Xs ago"). Hidden entirely when there
@@ -4177,13 +4513,69 @@
     // Fixed 240px width matches Figma right-side nav min.
     // Height grows freely with content. If the plugin extends past Figma's
     // visible UI, the user drags the plugin window to reveal what's clipped.
+    var EXPANDED_SIZE = { width: 420, height: 680 };
+    var COLLAPSED_SIZE = { width: 292, height: 54 };
     var PLUGIN_WIDTH = 240;
 
+    window.__copilotCollapsed = false;
+    try {
+      var qs = (window.location && window.location.search) ? window.location.search : '';
+      if (qs.indexOf('demo=1') !== -1 || qs.indexOf('showcase=') !== -1) {
+        window.__copilotCollapsed = false;
+      } else if (qs.indexOf('collapsed=1') !== -1) {
+        window.__copilotCollapsed = true;
+      } else {
+        window.__copilotCollapsed = localStorage.getItem('copilot_collapsed_v1') === '1';
+      }
+    } catch (_e) {}
+
+    if (document.body) {
+      document.body.classList.toggle('copilot-collapsed', !!window.__copilotCollapsed);
+    }
+
     function sendResize() {
+      var sz = window.__copilotCollapsed ? COLLAPSED_SIZE : EXPANDED_SIZE;
       parent.postMessage({
-        pluginMessage: { type: 'RESIZE_UI', width: 420, height: 680 }
+        pluginMessage: {
+          type: 'RESIZE_UI',
+          width: sz.width,
+          height: sz.height,
+          collapsed: !!window.__copilotCollapsed
+        }
       }, '*');
     }
+
+    window.__setCopilotCollapsed = function(collapsed, skipPersist) {
+      var next = !!collapsed;
+      window.__copilotCollapsed = next;
+      if (document.body) {
+        document.body.classList.toggle('copilot-collapsed', next);
+      }
+      if (!skipPersist) {
+        try { localStorage.setItem('copilot_collapsed_v1', next ? '1' : '0'); } catch (_e) {}
+      }
+      if (next) {
+        var pop = document.getElementById('copilot-settings-popover');
+        if (pop) pop.style.display = 'none';
+        var provM = document.getElementById('copilot-provider-menu');
+        if (provM) provM.style.display = 'none';
+        var modM = document.getElementById('ag-model-menu');
+        if (modM) modM.style.display = 'none';
+        var skM = document.getElementById('ag-skills-menu');
+        if (skM) skM.style.display = 'none';
+        ['copilot-about-backdrop', 'copilot-onboard-backdrop', 'copilot-donate-backdrop'].forEach(function(id) {
+          var bd = document.getElementById(id);
+          if (bd) bd.classList.remove('open');
+        });
+      }
+      deriveAndRenderStatus();
+      sendResize();
+      requestAnimationFrame(sendResize);
+    };
+
+    window.__toggleCopilotCollapsed = function() {
+      window.__setCopilotCollapsed(!window.__copilotCollapsed);
+    };
 
     function autoResize() {
       sendResize(); // immediate — fires before next paint so Figma can grow upward in the same frame
@@ -5223,6 +5615,9 @@
   }
   var messagesEl = document.getElementById('copilot-messages');
   var newChatBtn = document.getElementById('copilot-newchat-btn');
+  var collapseBtn = document.getElementById('copilot-collapse-btn');
+  var expandBtn = document.getElementById('copilot-expand-btn');
+  var collapsedInfoEl = document.getElementById('copilot-collapsed-info');
   var settingsBtn = document.getElementById('copilot-settings-btn');
   var settingsPopover = document.getElementById('copilot-settings-popover');
   var resetChatBtn = document.getElementById('copilot-reset-chat-btn');
@@ -5240,12 +5635,16 @@
 
   function setBusyState(busy, jobId, bubble) {
     isBusy = !!busy;
+    window.__copilotBusy = isBusy;
     activeJobId = busy ? (jobId || activeJobId) : null;
     activeBubble = busy ? (bubble || activeBubble) : null;
     if (sendBtn) {
       sendBtn.disabled = false;
       sendBtn.innerHTML = busy ? STOP_ICON_SVG : SEND_ICON_SVG;
       sendBtn.title = busy ? (currentLang === 'fa' ? 'توقف اجرا' : 'Stop generation') : (I18N[currentLang].send || 'Send to Copilot');
+    }
+    if (typeof window.__deriveAndRenderStatus === 'function') {
+      window.__deriveAndRenderStatus();
     }
   }
 
@@ -5394,6 +5793,9 @@
       copySetup: 'Copy Setup Command',
       clearChat: 'Clear conversation',
       newChat: 'New chat',
+      collapseBtn: 'Collapse chat (keep agent bridge active)',
+      expandBtn: 'Expand chat',
+      expandLabel: 'Chat',
       attachImg: 'Attach reference image (max 5)',
       pickCursor: 'Pick element from canvas (Cursor mode)',
       mentionSkill: 'Mention skills (@)',
@@ -5437,6 +5839,9 @@
       copySetup: 'کپی دستور نصب',
       clearChat: 'پاک کردن گفتگو',
       newChat: 'گفتگوی جدید',
+      collapseBtn: 'جمع کردن چت (نگه داشتن پل ایجنت)',
+      expandBtn: 'باز کردن چت',
+      expandLabel: 'چت',
       attachImg: 'پیوست تصویر یا رفرنس (حداکثر ۵)',
       pickCursor: 'انتخاب المان از روی بوم (حالت نشانگر)',
       mentionSkill: 'منشن اسکیل‌ها (@)',
@@ -5518,7 +5923,15 @@
     if (skillBtn) skillBtn.title = dict.mentionSkill;
     if (sendBtn) sendBtn.title = dict.send;
     if (newChatBtn) newChatBtn.title = dict.newChat;
+    if (collapseBtn) collapseBtn.title = dict.collapseBtn;
+    if (expandBtn) expandBtn.title = dict.expandBtn;
+    var elMiniExpand = document.getElementById('txt-mini-expand');
+    if (elMiniExpand) elMiniExpand.textContent = dict.expandLabel;
+    if (collapsedInfoEl) collapsedInfoEl.title = isFa ? 'برای باز کردن چت دابل‌کلیک کنید' : 'Double-click to expand chat';
     if (settingsBtn) settingsBtn.title = dict.settings;
+    if (typeof window.__deriveAndRenderStatus === 'function') {
+      window.__deriveAndRenderStatus();
+    }
     if (mascotBtn) mascotBtn.title = dict.aboutTitle;
     if (pickBannerText && isPickMode) pickBannerText.textContent = dict.pickingHint;
 
@@ -5830,6 +6243,30 @@
 
   if (newChatBtn) newChatBtn.addEventListener('click', resetConversation);
   if (resetChatBtn) resetChatBtn.addEventListener('click', resetConversation);
+  if (collapseBtn) {
+    collapseBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (typeof window.__setCopilotCollapsed === 'function') {
+        window.__setCopilotCollapsed(true);
+      }
+    });
+  }
+  if (expandBtn) {
+    expandBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (typeof window.__setCopilotCollapsed === 'function') {
+        window.__setCopilotCollapsed(false);
+      }
+    });
+  }
+  if (collapsedInfoEl) {
+    collapsedInfoEl.addEventListener('dblclick', function(e) {
+      e.stopPropagation();
+      if (typeof window.__setCopilotCollapsed === 'function') {
+        window.__setCopilotCollapsed(false);
+      }
+    });
+  }
 
   // Cursor Pick Mode
   function updatePickModeUI() {
@@ -7396,6 +7833,9 @@
 
   function openOnboarding(startAt) {
     if (!onboardBackdrop) return;
+    if (window.__copilotCollapsed && typeof window.__setCopilotCollapsed === 'function') {
+      window.__setCopilotCollapsed(false);
+    }
     onboardStep = typeof startAt === 'number' ? startAt : 0;
     closeAllPopovers();
     checkOnboardBridge().then(function() {
@@ -7466,7 +7906,7 @@
     }
   } else {
     try {
-      if (!localStorage.getItem('copilot_onboarded_v1')) {
+      if (!localStorage.getItem('copilot_onboarded_v1') && !window.__copilotCollapsed) {
         setTimeout(function() { openOnboarding(0); }, 350);
       }
     } catch (_e) {}
