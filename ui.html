@@ -2637,18 +2637,35 @@
     .ag-submit-btn:active { transform: scale(0.94); }
     .ag-submit-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
 
-    /* Starter Prompt Chips */
+    /* Starter Prompt Chips — Scrollable Quick-Action Rail above Input */
     .c-starter-chips {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      align-items: center;
       gap: 6px;
-      margin-top: 2px;
+      margin: 0 0 8px 0;
+      padding: 2px 2px 2px 2px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
       direction: ltr;
+      -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+      mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+    }
+    .c-starter-chips::-webkit-scrollbar {
+      display: none;
     }
     #copilot-main-container[dir="rtl"] .c-starter-chips {
       direction: rtl;
+      -webkit-mask-image: linear-gradient(270deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+      mask-image: linear-gradient(270deg, #000 0, #000 calc(100% - 22px), transparent 100%);
     }
     .c-starter-chip {
+      flex: 0 0 auto;
+      white-space: nowrap;
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -2665,6 +2682,7 @@
     }
     .c-starter-chip:hover {
       background: var(--c-surface-soft);
+      border-color: var(--c-border-strong);
       transform: translateY(-1px);
     }
     .c-starter-chip:active { transform: scale(0.96); }
@@ -2875,12 +2893,13 @@
         <div class="c-ai-bubble">
           <div class="c-ai-text">Hello! I'm ready. Select any frame or element on your canvas and describe what you'd like to create or edit.</div>
         </div>
-        <div class="c-starter-chips" id="copilot-starter-chips"></div>
       </div>
     </div>
 
     <!-- Input Footer (Antigravity Style) -->
     <div id="copilot-footer">
+      <!-- Scrollable Quick-Action Suggestion Chips -->
+      <div class="c-starter-chips" id="copilot-starter-chips"></div>
       <div class="ag-input-container">
         <!-- Context & Attachment Square Tiles Inside Input -->
         <div id="copilot-context-strip">
@@ -5701,12 +5720,26 @@
     if (!box) return;
     var isFa = currentLang === 'fa';
     var items = isFa ? [
-      { label: '✨ تبدیل به Auto Layout', prompt: 'فریم انتخاب‌شده رو تبدیل به Auto Layout تمیز با فاصله داخلی 24px کن' },
-      { label: '🎨 هم‌ترازی و فاصله‌ها', prompt: 'فاصله‌گذاری، کنتراست و چیدمان المان‌های این فریم رو اصلاح کن' },
+      { label: '🧹 مرتب کردن فضای کاری', prompt: 'همه فریم‌ها و سکشن‌های صفحه فعلی رو مرتب کن، تو یه گرید تمیز با فاصله یکسان بچین و بر اساس موضوع دسته‌بندی کن' },
+      { label: '🏷️ نام‌گذاری لایه‌ها', prompt: 'اسم همه لایه‌های نامرتب (مثل Frame 12 و Rectangle) داخل فریم انتخاب‌شده رو به اسم‌های معنایی و تمیز تغییر بده' },
+      { label: '✨ تبدیل به Auto Layout', prompt: 'فریم انتخاب‌شده رو تبدیل به Auto Layout تمیز با فاصله داخلی 24px و چیدمان استاندارد کن' },
+      { label: '📐 هم‌ترازی و فاصله‌ها', prompt: 'فاصله‌گذاری، هم‌ترازی و سلسله‌مراتب بصری المان‌های این فریم رو روی گرید 8px اصلاح کن' },
+      { label: '🌙 نسخه دارک‌مود', prompt: 'از فریم انتخاب‌شده یک کپی کنارش بساز و نسخه دارک‌مود حرفه‌ای با کنتراست خوانا براش طراحی کن' },
+      { label: '📱 نسخه موبایل', prompt: 'از فریم انتخاب‌شده یک نسخه ریسپانسیو موبایل با عرض 390px کنارش بساز' },
+      { label: '🧩 تبدیل به کامپوننت', prompt: 'المان انتخاب‌شده رو با ساختار لایه‌های تمیز و Auto Layout تبدیل به یک Component قابل استفاده مجدد کن' },
+      { label: '♿ بررسی کنتراست', prompt: 'کنتراست متن‌ها (WCAG AA) و اندازه دکمه‌های فریم انتخاب‌شده رو بررسی کن و موارد ضعیف رو اصلاح کن' },
+      { label: '🗑️ پاکسازی لایه‌های خالی', prompt: 'فریم‌های خالی و لایه‌های مخفی اضافه داخل صفحه یا فریم انتخاب‌شده رو پیدا و پاکسازی کن' },
       { label: '▶ نمایش دمو', prompt: '/demo' }
     ] : [
-      { label: '✨ Auto Layout', prompt: 'Convert the selected frame to clean Auto Layout with 24px padding' },
-      { label: '🎨 Polish Spacing', prompt: 'Audit spacing, alignment, and visual hierarchy on the selected frame' },
+      { label: '🧹 Tidy Workspace', prompt: 'Organize all frames and sections on the current page into a clean aligned grid with consistent spacing and clear grouping' },
+      { label: '🏷️ Rename Layers', prompt: 'Semantically rename messy generic layers (like Frame 12, Rectangle, Group) inside the selected frame' },
+      { label: '✨ Auto Layout', prompt: 'Convert the selected frame to clean Auto Layout with balanced 24px padding and consistent gaps' },
+      { label: '📐 Polish Spacing', prompt: 'Audit spacing, alignment, and visual hierarchy on the selected frame and snap to an 8px grid' },
+      { label: '🌙 Dark Mode', prompt: 'Duplicate the selected frame next to it and convert the copy into a cohesive, high-contrast dark mode variant' },
+      { label: '📱 Mobile Variant', prompt: 'Create a responsive 390px mobile layout variant next to the selected frame' },
+      { label: '🧩 Make Component', prompt: 'Convert the selected element into a clean, reusable Component with Auto Layout and tidy layer names' },
+      { label: '♿ Fix Contrast', prompt: 'Audit WCAG AA text contrast and touch target sizes on the selected frame and fix any weak areas' },
+      { label: '🗑️ Clean Empty Layers', prompt: 'Remove empty frames and unused hidden clutter layers inside the selected frame or page' },
       { label: '▶ Demo (/demo)', prompt: '/demo' }
     ];
     box.innerHTML = '';
@@ -5715,9 +5748,9 @@
       btn.type = 'button';
       btn.className = 'c-starter-chip';
       btn.textContent = it.label;
+      btn.title = it.prompt;
       btn.addEventListener('click', function() {
         if (it.prompt === '/demo') {
-          box.remove();
           runDemoShowcase();
           return;
         }
@@ -5730,6 +5763,15 @@
       });
       box.appendChild(btn);
     });
+    if (!box.dataset.wheelBound) {
+      box.dataset.wheelBound = '1';
+      box.addEventListener('wheel', function(e) {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          e.preventDefault();
+          box.scrollLeft += e.deltaY;
+        }
+      }, { passive: false });
+    }
   }
 
   function formatMcpStatusText(raw, lang, short) {
@@ -6285,7 +6327,7 @@
     setBusyState(false);
     if (titlePill) titlePill.textContent = I18N[currentLang].ready;
     messagesEl.innerHTML = '<div class="c-msg c-msg-ai"><div class="c-ai-bubble"><div class="c-ai-text">' +
-      escapeHtml(I18N[currentLang].newChatStarted) + '</div></div><div class="c-starter-chips" id="copilot-starter-chips"></div></div>';
+      escapeHtml(I18N[currentLang].newChatStarted) + '</div></div></div>';
     renderStarterChips();
   }
 
@@ -7435,8 +7477,6 @@
     if (isBusy) return;
     var text = copilotInput.value.trim();
     if (!text && !attachedImages.length) return;
-    var chips = document.getElementById('copilot-starter-chips');
-    if (chips) chips.remove();
 
     if (text === '/demo') {
       copilotInput.value = '';
