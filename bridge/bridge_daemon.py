@@ -243,6 +243,32 @@ def parse_cursor_models():
     except Exception:
         return []
 
+_CLAUDE_VER_CACHE = {"key": None, "versions": {}}
+
+def _detect_claude_versions(bin_path):
+    """Extract latest exact major.minor per Claude model family from the installed CLI binary (cached by mtime/size)."""
+    try:
+        real_p = os.path.realpath(bin_path)
+        st = os.stat(real_p)
+        key = (real_p, st.st_mtime, st.st_size)
+        if _CLAUDE_VER_CACHE["key"] == key:
+            return _CLAUDE_VER_CACHE["versions"]
+        import mmap
+        versions = {}
+        with open(real_p, "rb") as f:
+            with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+                for m in re.finditer(rb"claude-([a-z]+)-(\d{1,2})-(\d{1,2})(?![0-9])", mm):
+                    fam = m.group(1).decode("ascii")
+                    ver = (int(m.group(2)), int(m.group(3)))
+                    if fam not in versions or ver > versions[fam]:
+                        versions[fam] = ver
+        _CLAUDE_VER_CACHE["key"] = key
+        _CLAUDE_VER_CACHE["versions"] = versions
+        return versions
+    except Exception:
+        return {}
+
+
 def parse_claude_models():
     bin_path = find_cli("claude")
     if not bin_path:
@@ -281,9 +307,16 @@ def parse_claude_models():
     except Exception:
         pass
 
+    ver_map = _detect_claude_versions(bin_path)
     out = []
     for a in aliases:
-        pretty = f"Claude {a.capitalize()} (CLI)" if not a.lower().startswith("claude") else f"{a} (CLI)"
+        a_low = a.lower()
+        if not a_low.startswith("claude"):
+            ver = ver_map.get(a_low)
+            ver_str = f" {ver[0]}.{ver[1]}" if ver else ""
+            pretty = f"Claude {a.capitalize()}{ver_str} (CLI)"
+        else:
+            pretty = f"{a} (CLI)"
         for ef in efforts:
             out.append({"id": f"{a}::{ef.lower()}", "label": f"{pretty} ({ef})", "provider": "claude"})
     return out
