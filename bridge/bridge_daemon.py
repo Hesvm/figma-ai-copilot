@@ -32,12 +32,26 @@ except Exception:
 
 HTTP_PORT = 9444
 AGY_BIN = os.path.expanduser("~/.local/bin/agy")
-EXTRA_PATH = os.path.expanduser("~/.local/bin") + ":" + os.path.expanduser("~/.gemini/antigravity/bin") + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+_EXTRA_PATH_PARTS = [
+    os.path.expanduser("~/.local/bin"),
+    os.path.expanduser("~/.gemini/antigravity/bin"),
+]
+if os.name != "nt":
+    _EXTRA_PATH_PARTS.extend(["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"])
+EXTRA_PATH = os.pathsep.join(_EXTRA_PATH_PARTS)
 TMP_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".bridge-tmp")
 os.makedirs(TMP_DIR, exist_ok=True)
+_SUBPROCESS_KWARGS = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)} if os.name == "nt" else {}
+
+def _build_cli_env():
+    env = os.environ.copy()
+    cur = env.get("PATH", "")
+    env["PATH"] = EXTRA_PATH + (os.pathsep + cur if cur else "")
+    return env
 
 def find_cli(name):
-    env_path = EXTRA_PATH + ":" + os.environ.get("PATH", "")
+    cur = os.environ.get("PATH", "")
+    env_path = EXTRA_PATH + (os.pathsep + cur if cur else "")
     return shutil.which(name, path=env_path)
 
 CURSOR_CLI_PROBE_CACHE = {}
@@ -58,9 +72,8 @@ def find_cursor_cli():
         cache_key = (agent_bin, real, os.path.getmtime(real) if os.path.exists(real) else 0)
         if cache_key in CURSOR_CLI_PROBE_CACHE:
             return agent_bin if CURSOR_CLI_PROBE_CACHE[cache_key] else None
-        env = os.environ.copy()
-        env["PATH"] = EXTRA_PATH + ":" + env.get("PATH", "")
-        p = subprocess.run([agent_bin, "--version"], capture_output=True, text=True, timeout=3, env=env)
+        env = _build_cli_env()
+        p = subprocess.run([agent_bin, "--version"], capture_output=True, text=True, timeout=3, env=env, **_SUBPROCESS_KWARGS)
         ver = (p.stdout + "\n" + p.stderr).lower()
         is_cursor = ("cursor" in ver or "cursor" in real_l) and "grok" not in ver
         CURSOR_CLI_PROBE_CACHE[cache_key] = is_cursor
@@ -187,10 +200,9 @@ MODELS_REFRESHING = False
 def _refresh_agy_models_sync():
     global CACHED_MODELS, CACHED_MODELS_TS, MODELS_REFRESHING
     try:
-        env = os.environ.copy()
-        env["PATH"] = EXTRA_PATH + ":" + env.get("PATH", "")
+        env = _build_cli_env()
         bin_path = find_cli("agy") or AGY_BIN
-        p = subprocess.run([bin_path, "models"], capture_output=True, text=True, timeout=25, env=env)
+        p = subprocess.run([bin_path, "models"], capture_output=True, text=True, timeout=25, env=env, **_SUBPROCESS_KWARGS)
         models = []
         for line in p.stdout.splitlines():
             clean = re.sub(r"\x1b\[[0-9;]*[a-zA-Z]|\r", "", line).strip()
@@ -224,9 +236,8 @@ def parse_cursor_models():
     if not bin_path:
         return []
     try:
-        env = os.environ.copy()
-        env["PATH"] = EXTRA_PATH + ":" + env.get("PATH", "")
-        p = subprocess.run([bin_path, "models"], capture_output=True, text=True, timeout=10, env=env)
+        env = _build_cli_env()
+        p = subprocess.run([bin_path, "models"], capture_output=True, text=True, timeout=10, env=env, **_SUBPROCESS_KWARGS)
         combined_out = p.stdout + "\n" + p.stderr
         if "not authenticated" in combined_out.lower() or "not logged in" in combined_out.lower():
             return []
@@ -350,9 +361,8 @@ def parse_claude_models():
     efforts = [("low", "Low"), ("medium", "Medium"), ("high", "High"), ("xhigh", "Extra"), ("max", "Max")]
     aliases = ["opus", "sonnet", "haiku"]
     try:
-        env = os.environ.copy()
-        env["PATH"] = EXTRA_PATH + ":" + env.get("PATH", "")
-        p = subprocess.run([bin_path, "--help"], capture_output=True, text=True, timeout=6, env=env)
+        env = _build_cli_env()
+        p = subprocess.run([bin_path, "--help"], capture_output=True, text=True, timeout=6, env=env, **_SUBPROCESS_KWARGS)
         help_txt = p.stdout + "\n" + p.stderr
         em = re.search(r"--effort\s+<[^>]+>[\s\S]{0,160}?\(([a-zA-Z0-9_,\s-]+)\)", help_txt)
         if em:
@@ -542,9 +552,8 @@ def get_models_for_provider(provider="all", force_refresh=False):
         return parse_gemini_models()
     if p == "ollama":
         try:
-            env = os.environ.copy()
-            env["PATH"] = EXTRA_PATH + ":" + env.get("PATH", "")
-            res = subprocess.run(["ollama", "list"], capture_output=True, text=True, timeout=5, env=env)
+            env = _build_cli_env()
+            res = subprocess.run(["ollama", "list"], capture_output=True, text=True, timeout=5, env=env, **_SUBPROCESS_KWARGS)
             out = []
             for line in res.stdout.splitlines()[1:]:
                 parts = line.split()
@@ -684,8 +693,7 @@ def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, mode
             f"USER REQUEST:\n{prompt_text}"
         )
 
-        env = os.environ.copy()
-        env["PATH"] = EXTRA_PATH + ":" + env.get("PATH", "")
+        env = _build_cli_env()
 
         cmd = None
         stdin_input = None
@@ -790,6 +798,7 @@ def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, mode
                 text=True,
                 bufsize=1,
                 env=env,
+                **_SUBPROCESS_KWARGS,
             )
             with JOB_LOCK:
                 JOB_PROCS[job_id] = proc
@@ -868,7 +877,7 @@ def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, mode
                     except Exception:
                         pass
         else:
-            proc = subprocess.run(cmd, input=stdin_input, capture_output=True, text=True, timeout=180, env=env)
+            proc = subprocess.run(cmd, input=stdin_input, capture_output=True, text=True, timeout=180, env=env, **_SUBPROCESS_KWARGS)
             returncode = proc.returncode
             stdout = proc.stdout.strip()
             stderr_text = proc.stderr.strip()
@@ -932,9 +941,36 @@ def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, mode
             })
 
 
+def _prune_old_jobs_and_tmp(max_jobs=100, tmp_ttl_seconds=3600):
+    """Prevent unbounded JOBS memory growth and clean stale temp reference images."""
+    now = time.time()
+    with JOB_LOCK:
+        if len(JOBS) > max_jobs:
+            completed = [
+                (j.get("started_at", 0), jid)
+                for jid, j in JOBS.items()
+                if j.get("status") != "running"
+            ]
+            completed.sort()
+            excess = len(JOBS) - max_jobs
+            for _, jid in completed[:excess]:
+                JOBS.pop(jid, None)
+    try:
+        for fn in os.listdir(TMP_DIR):
+            fp = os.path.join(TMP_DIR, fn)
+            if os.path.isfile(fp) and (now - os.path.getmtime(fp)) > tmp_ttl_seconds:
+                try:
+                    os.unlink(fp)
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+
 USER_HOME_REAL = os.path.realpath(os.path.expanduser("~"))
 ALLOWED_IMAGE_PREFIXES = (
     os.path.realpath(TMP_DIR),
+    os.path.realpath(tempfile.gettempdir()),
     USER_HOME_REAL,
     "/tmp",
     "/private/tmp",
@@ -1246,6 +1282,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             skills = data.get("skills") or []
             design_tokens = data.get("designTokens")
 
+            _prune_old_jobs_and_tmp()
             with JOB_LOCK:
                 JOB_COUNTER += 1
                 job_id = str(JOB_COUNTER)

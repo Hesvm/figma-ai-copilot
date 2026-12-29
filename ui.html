@@ -3346,7 +3346,7 @@
         <button class="c-about-close" id="copilot-about-close" title="Close">✕</button>
         <img class="copilot-hesam-mascot" alt="Hesam" style="width:68px;height:68px;object-fit:contain;display:block;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.16));" />
         <div class="c-about-badge-row" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">
-          <span class="c-about-badge">Figma AI Copilot · v2.0</span>
+          <span class="c-about-badge">Figma AI Copilot · v2.2</span>
           <span class="c-about-badge" id="c-about-mcp-pill" style="background:rgba(16,185,129,0.12);color:#10b981;display:inline-flex;align-items:center;gap:5px;">
             <span id="c-about-mcp-dot" style="width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block;"></span>
             <span id="c-about-mcp-text">Connecting...</span>
@@ -3354,7 +3354,7 @@
         </div>
         <div class="c-about-name" id="c-about-name">Hesam</div>
         <div class="c-about-handle" id="c-about-handle">@hesvvm · Product Builder</div>
-        <div class="c-about-bio" id="c-about-bio">All-in-one local AI copilot for Figma with multi-CLI support, live canvas control &amp; @skill workflows.</div>
+        <div class="c-about-bio" id="c-about-bio">All-in-one local AI copilot for Figma with live multi-CLI sync, auto-fix execution &amp; built-in MCP bridge.</div>
         <div class="c-about-actions">
           <a class="c-about-link star" href="https://github.com/Hesvm/figma-ai-copilot" target="_blank" rel="noopener noreferrer">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="#FBBF24" stroke="#FBBF24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -6486,7 +6486,7 @@
       bridgeError: 'Local bridge not reachable on port 9444.',
       aboutName: 'Hesam',
       aboutHandleHtml: '<bdi dir="ltr">@hesvvm</bdi> · Product Builder',
-      aboutBioHtml: 'All-in-one local AI copilot for Figma with multi-CLI support, live canvas control &amp; <bdi dir="ltr">@skill</bdi> workflows.',
+      aboutBioHtml: 'All-in-one local AI copilot for Figma with live multi-CLI sync, auto-fix execution &amp; built-in MCP bridge.',
       aboutStarHtml: 'Star on GitHub',
       aboutXHtml: 'Follow <bdi dir="ltr">@hesvvm</bdi> on X',
       aboutGhHtml: 'GitHub Profile (<bdi dir="ltr">@Hesvm</bdi>)'
@@ -8701,7 +8701,7 @@
         '<div class="c-onboard-list" style="margin-top:10px;">' +
           '<div class="c-onboard-item"><span class="c-onboard-ico">' + ONBOARD_ICONS.discovery + '</span><div><div class="c-onboard-item-title">کنترل مستقیم بوم فیگما</div><div class="c-onboard-item-desc">ساخت و ویرایش Auto Layout، استایل‌ها و کامپوننت‌ها با زبان ساده.</div></div></div>' +
           '<div class="c-onboard-item"><span class="c-onboard-ico">' + ONBOARD_ICONS.category + '</span><div><div class="c-onboard-item-title">پل یکپارچه CLI + MCP</div><div class="c-onboard-item-desc">اتصال خودکار Antigravity، Claude Code، Cursor، Codex و <bdi dir="ltr">figma-console-mcp</bdi>.</div></div></div>' +
-          '<div class="c-onboard-item"><span class="c-onboard-ico">' + ONBOARD_ICONS.image + '</span><div><div class="c-onboard-item-title">منشن <bdi dir="ltr">@skill</bdi> و ۵ تصویر مرجع</div><div class="c-onboard-item-desc">پیست اسکرین‌شات (<bdi dir="ltr">Cmd+V</bdi>) و فراخوانی اسکیل‌های محلی.</div></div></div>' +
+          '<div class="c-onboard-item"><span class="c-onboard-ico">' + ONBOARD_ICONS.image + '</span><div><div class="c-onboard-item-title">دید بصری، توکن‌ها و ۵ تصویر مرجع</div><div class="c-onboard-item-desc">اسکرین‌شات خودکار لایه، رنگ‌های دیزاین‌سیستم و پیست تصویر (<bdi dir="ltr">Cmd+V</bdi>).</div></div></div>' +
         '</div>'
       ) : (
         '<div class="c-onboard-title">Welcome to Figma AI Copilot</div>' +
@@ -8709,7 +8709,7 @@
         '<div class="c-onboard-list" style="margin-top:10px;">' +
           '<div class="c-onboard-item"><span class="c-onboard-ico">' + ONBOARD_ICONS.discovery + '</span><div><div class="c-onboard-item-title">Direct Canvas Control</div><div class="c-onboard-item-desc">Describe Auto Layout, styling, or component edits in plain language.</div></div></div>' +
           '<div class="c-onboard-item"><span class="c-onboard-ico">' + ONBOARD_ICONS.category + '</span><div><div class="c-onboard-item-title">All-in-One CLI + MCP Bridge</div><div class="c-onboard-item-desc">Auto-connects Antigravity, Claude Code, Cursor, Codex &amp; <b>figma-console-mcp</b>.</div></div></div>' +
-          '<div class="c-onboard-item"><span class="c-onboard-ico">' + ONBOARD_ICONS.image + '</span><div><div class="c-onboard-item-title">@skill Mentions &amp; 5 Images</div><div class="c-onboard-item-desc">Paste reference shots (<bdi dir="ltr">Cmd+V</bdi>) and invoke your local skills.</div></div></div>' +
+          '<div class="c-onboard-item"><span class="c-onboard-ico">' + ONBOARD_ICONS.image + '</span><div><div class="c-onboard-item-title">Auto Vision, Tokens &amp; 5 Images</div><div class="c-onboard-item-desc">Sees your selection &amp; file design tokens automatically, plus <bdi dir="ltr">Cmd+V</bdi> reference shots.</div></div></div>' +
         '</div>'
       );
     } else if (onboardStep === 1) {

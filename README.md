@@ -22,8 +22,8 @@ Use the AI CLIs already installed on your machine — **Antigravity (`agy`)**, *
 </p>
 
 > [!TIP]
-> **TL;DR:** Import [`manifest.json`](manifest.json) into Figma Desktop and run `bash bridge/install-bridge.sh` once.  
-> You get an **in-Figma AI Copilot** (live CLI model sync, `@skill` mentions, 10 scrollable quick actions, drag-and-drop / pasted reference images, bilingual EN + Persian RTL, and a collapsible `292×54` Agent Bridge bar) **PLUS** a built-in **`figma-console-mcp` WebSocket bridge (`ws://localhost:9223–9232`)** for external AI agents (Claude Desktop, Claude Code, Cursor, Antigravity, OpenBot).
+> **TL;DR:** Import [`manifest.json`](manifest.json) into Figma Desktop and run `bash bridge/install-bridge.sh` (or `bridge\install-bridge.ps1` on Windows) once.  
+> You get an **in-Figma AI Copilot** (live CLI model catalog sync, Auto-Fix self-healing, always-on Vision & Design Tokens, 11 scrollable quick actions, up to 5 reference images, bilingual EN + Persian RTL, and a collapsible `292×54` Agent Bridge bar) **PLUS** a built-in **`figma-console-mcp` WebSocket bridge (`ws://localhost:9223–9232`)** for external AI agents (Claude Desktop, Claude Code, Cursor, Antigravity, OpenBot).
 
 ---
 
@@ -38,7 +38,7 @@ Use the AI CLIs already installed on your machine — **Antigravity (`agy`)**, *
   - 🧹 **Tidy Workspace** · 🏷️ **Rename Layers** · ✨ **Auto Layout** · 📐 **Polish Spacing (8px)** · 🌙 **Dark Mode Variant** · 📱 **Mobile Variant (390px)** · 🧩 **Make Component** · 🔗 **Connect Prototype** · ♿ **Fix Contrast (WCAG AA)** · 🗑️ **Clean Empty Layers** · ▶ **Interactive Demo (`/demo`)**
 - **Per-File Chat History & Corner Resize Handle** — Persists your recent conversation per Figma file (`figma.clientStorage`) and lets you drag the bottom-right resize grip (`340–720px × 460–920px`) with remembered dimensions.
 - **Expressive 4-Pose 3D Mascot** — Custom 3D character seamlessly morphs poses across **Idle**, **Hover** (wink & wave), **Typing** (curious listening), and **Working** (deep-focus hand-on-chin) states.
-- **Real-Time Streaming, Inline `@skill` Mentions & Multi-Image Input** — Live activity steps with instant **Stop (`■`)**, local `SKILL.md` autocomplete via `@`, **Cursor Pick Mode**, and up to **5 reference images** (`+`, `Cmd+V`, or Drag & Drop).
+- **Real-Time Streaming, Cursor Pick Mode & Multi-Image Input** — Live activity steps with instant **Stop (`■`)**, **Cursor Pick Mode** for nested canvas layers, and up to **5 reference images** (`+`, `Cmd+V`, or Finder drag-and-drop).
 
 ### 2. Compact Agent Bridge Mode (`292×54` Collapsible Bar)
 When you are driving Figma from an external AI agent (Claude Code, Antigravity, Cursor, OpenBot) and don't need the chat window taking up canvas space:
@@ -46,9 +46,11 @@ When you are driving Figma from an external AI agent (Claude Code, Antigravity, 
 - Displays live MCP connection status (`MCP Active`, connected agent count), a quick **Pause / Resume (`⏸` / `▶`)** button, and a **Chat** button (or double-click) to expand back with your conversation intact.
 - Collapse preference persists across plugin reloads (`figma.clientStorage` + `localStorage`) while keeping all `ws://localhost:9223–9232` MCP bridge connections running uninterrupted.
 
-### 3. Unified Live Model Discovery (No Hardcoded Model Lists)
-- **Live CLI Discovery** — Queries your installed CLIs dynamically (`agy models`, `claude --help` + installed binary version detection, verified `cursor-agent models`, `ollama list`) with a manual **`↻`** refresh button inside the Model menu.
-- **Exact Claude Code CLI Versions** — Automatically detects exact installed model versions (e.g. `Claude Opus 5.5 (CLI)`, `Claude Sonnet 5.5 (CLI)`, `Claude Haiku 5.5 (CLI)`, `Claude Fable 5.1 (CLI)`) cached by binary `(mtime, size)` while routing through rolling CLI aliases so CLI updates work immediately.
+### 3. Unified Live Model Discovery (Zero Hardcoded Model Lists)
+- **Live CLI Catalog Sync** — Reads every installed CLI's real model source dynamically with a manual **`↻`** refresh button inside the Model menu:
+  - **Claude Code (`claude`):** Syncs directly from Claude Code's live server catalog (`~/.claude/cache/model-catalog/*.json`), exposing current `main` models (e.g. `Claude Opus 5.6 (CLI)`, `Claude Sonnet 5.6 (CLI)`, `Claude Fable 5.2 (CLI)`, `Claude Haiku 5.5 (CLI)`) and exact effort tiers (`Low` → `Extra` → `Max`).
+  - **OpenAI Codex (`codex`):** Reads `~/.codex/models_cache.json` and `~/.codex/config.toml` dynamically with reasoning effort support (`-m` + `model_reasoning_effort`).
+  - **Antigravity (`agy`), Cursor (`cursor-agent`), Gemini CLI (`gemini`), Ollama (`ollama`):** Queries live CLI commands (`agy models`, `cursor-agent models`, `ollama list`) and `~/.gemini/settings.json`.
 - **Clean Provider Auto-Detection** — Hides uninstalled or unauthenticated providers from Settings and the Model picker, and verifies `cursor-agent` vs unrelated `agent` symlinks (such as Grok CLI) to prevent false positives.
 
 ### 4. Local & Remote Image Import (Zero `manifest.json` Edits)
@@ -76,11 +78,7 @@ Includes the WebSocket Desktop Bridge runtime derived from [`southleft/figma-con
 ## 🖼️ Interface Gallery
 
 <p align="center">
-  <img src="assets/showcase-features.png" alt="Live Canvas Execution, Inline @skill Mentions, and Model & Effort Picker" width="100%" />
-</p>
-
-<p align="center">
-  <img src="assets/showcase-providers.png" alt="Local AI CLIs, 0 to 100 Interactive Setup Guide, and Auto-Detected Local CLIs" width="100%" />
+  <img src="assets/showcase-features.png" alt="Auto-Detected Providers, Interactive 0-to-100 Setup Guide, and Creator Card" width="100%" />
 </p>
 
 ---
@@ -92,10 +90,10 @@ The local Python daemon (`bridge/bridge_daemon.py` on `http://127.0.0.1:9444`) s
 | Provider | CLI Binary | Notes |
 | :--- | :--- | :--- |
 | **Antigravity CLI** | `agy` | Live `stream-json` step streaming + live model & effort discovery (`Low` / `Medium` / `High` / `XHigh`) |
-| **Claude Code CLI** | `claude` | Uses your local Claude Code auth + dynamic version resolution & `--effort` tiers (`Low` → `Max`) |
+| **Claude Code CLI** | `claude` | Reads Claude Code's live `model-catalog` cache (`Opus 5.6`, `Sonnet 5.6`, `Fable 5.2`, `Haiku 5.5`) + `--effort` tiers (`Low` → `Extra` → `Max`) |
 | **Cursor Agent CLI** | `cursor-agent` | Verified Cursor binary detection + live `models` check (hidden when unauthenticated) |
-| **OpenAI Codex CLI** | `codex` | Runs `codex exec` using your local Codex authentication |
-| **Gemini CLI** | `gemini` | Runs `gemini -p` using your local Gemini CLI setup |
+| **OpenAI Codex CLI** | `codex` | Reads `~/.codex/models_cache.json` + `config.toml` and runs `codex exec -m ...` with reasoning effort |
+| **Gemini CLI** | `gemini` | Reads `~/.gemini/settings.json` and runs `gemini -m ... -p` using your local Gemini CLI setup |
 | **Ollama (Local)** | `ollama` | 100% offline open-weights models discovered via `ollama list` |
 | **Custom CLI** | User command | Any custom CLI template (e.g. `my-cli -p {prompt}`) |
 
@@ -164,7 +162,7 @@ What the installer does:
                ┌────────────────────┐   ┌───────────────────────────────────┐
                │ figma-console-mcp  │   │             ui.html               │
                │ (Claude, Cursor,   │   │ (Chat UI · Compact 292×54 Mode · │
-               │  Antigravity, etc.)│   │  @skills · EN/FA RTL · Image API) │
+               │  Antigravity, etc.)│   │  Vision/Tokens · RTL · Image API)│
                └────────────────────┘   └─────────────────┬─────────────────┘
                                                           │ http://127.0.0.1:9444
                                                           ▼

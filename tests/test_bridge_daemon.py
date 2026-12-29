@@ -141,6 +141,25 @@ class BridgeDaemonUnitTests(unittest.TestCase):
             xhigh = next(m for m in models if m["id"] == "gpt-5.4::xhigh")
             self.assertEqual(xhigh["label"], "GPT-5.4 (Codex) (Extra)")
 
+    def test_cross_platform_path_and_job_pruning(self):
+        env = bd._build_cli_env()
+        self.assertIn(os.pathsep, env["PATH"])
+        with bd.JOB_LOCK:
+            orig_jobs = dict(bd.JOBS)
+            bd.JOBS.clear()
+            for i in range(15):
+                bd.JOBS[str(i)] = {"status": "done", "started_at": float(i)}
+            bd.JOBS["live"] = {"status": "running", "started_at": 1.0}
+        try:
+            bd._prune_old_jobs_and_tmp(max_jobs=5, tmp_ttl_seconds=999999)
+            with bd.JOB_LOCK:
+                self.assertIn("live", bd.JOBS)
+                self.assertLessEqual(len(bd.JOBS), 5)
+        finally:
+            with bd.JOB_LOCK:
+                bd.JOBS.clear()
+                bd.JOBS.update(orig_jobs)
+
 
 class BridgeDaemonHttpTests(unittest.TestCase):
     @classmethod
