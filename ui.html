@@ -656,12 +656,28 @@
     }
 
     .c-collapsed-mascot {
+      position: relative;
       width: 26px;
       height: 26px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+    }
+
+    .c-collapsed-mascot .copilot-hesam-mascot {
+      transform-origin: center 88%;
+      will-change: transform, filter;
+      animation: cMascotIdle 4.4s ease-in-out infinite;
+    }
+
+    .c-collapsed-mascot:hover .copilot-hesam-mascot {
+      animation: cMascotHoverPeek 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .c-collapsed-mascot.is-working .copilot-hesam-mascot {
+      animation: cMascotWorking 1.05s ease-in-out infinite;
+      filter: drop-shadow(0 2px 6px rgba(236, 72, 153, 0.35)) !important;
     }
 
     .c-collapsed-meta {
@@ -1179,31 +1195,301 @@
       justify-content: center;
       margin-bottom: -8px;
       z-index: 2;
-      transition: transform 0.3s var(--spring-bounce);
       cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
     }
 
-    .mascot-avatar-wrap:hover {
-      transform: scale(1.1) rotate(-7deg);
+    .mascot-avatar-wrap .copilot-hesam-mascot {
+      position: relative;
+      z-index: 2;
+      transform-origin: center 88%;
+      will-change: transform, filter;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.12));
+      animation: cMascotIdle 4.2s ease-in-out infinite;
+      transition: filter 0.25s ease;
     }
 
-    @keyframes cMascotBlink {
-      0%, 92%, 100% { transform: scaleY(1); }
-      95%, 97% { transform: scaleY(0.12); }
+    /* Ambient aura behind mascot (typing / working) */
+    .mascot-work-aura {
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.65);
+      background: conic-gradient(from 0deg, #ff6b4a, #ec4899, #8b5cf6, #38bdf8, #ff6b4a);
+      filter: blur(9px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
     }
-    @keyframes cSparkleFloat {
-      0%, 100% { transform: translateY(0px) scale(1); opacity: 0.92; }
-      50% { transform: translateY(-1.8px) scale(1.12); opacity: 1; }
+
+    /* Hover greeting pill (waving hand) */
+    .mascot-hover-pill {
+      position: absolute;
+      top: -5px;
+      right: -21px;
+      z-index: 4;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 99px;
+      background: var(--c-surface);
+      border: 1px solid var(--c-border-strong);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      opacity: 0;
+      transform: translate(-5px, 6px) scale(0.55);
+      transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .mascot-eye {
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: cMascotBlink 5.2s ease-in-out infinite;
+
+    .mascot-hover-pill svg {
+      transform-origin: 70% 78%;
     }
-    .mascot-sparkle {
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: cSparkleFloat 2.8s ease-in-out infinite;
+
+    /* Typing 3-dot listening speech bubble */
+    .mascot-typing-bubble {
+      position: absolute;
+      top: -7px;
+      right: -28px;
+      z-index: 4;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4.5px 7px;
+      border-radius: 99px;
+      background: var(--c-surface);
+      border: 1px solid var(--c-border-strong);
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.16), 0 1px 3px rgba(0, 0, 0, 0.08);
+      opacity: 0;
+      transform: translate(-6px, 6px) scale(0.5);
+      transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .mascot-typing-bubble::before {
+      content: '';
+      position: absolute;
+      left: -3px;
+      bottom: -1px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--c-surface);
+      border: 1px solid var(--c-border-strong);
+    }
+
+    .mascot-typing-bubble i {
+      display: block;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #6366f1;
+    }
+
+    .mascot-typing-bubble i:nth-child(2) { background: #8b5cf6; }
+    .mascot-typing-bubble i:nth-child(3) { background: #ec4899; }
+
+    /* Working twinkling sparkles */
+    .mascot-spark {
+      position: absolute;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.3);
+      transition: opacity 0.22s ease;
+    }
+
+    .mascot-spark.s1 { top: -6px; left: -14px; color: #ff6b4a; }
+    .mascot-spark.s2 { top: -7px; right: -15px; color: #8b5cf6; }
+    .mascot-spark.s3 { top: 12px; right: -19px; color: #f59e0b; }
+
+    /* Done celebratory checkmark badge */
+    .mascot-done-badge {
+      position: absolute;
+      top: -4px;
+      right: -13px;
+      z-index: 4;
+      pointer-events: none;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #10b981;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.38);
+      opacity: 0;
+      transform: scale(0.4) translateY(5px);
+      transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* ── State 1: Hover ── */
+    .mascot-avatar-wrap:not(.is-working):hover .copilot-hesam-mascot,
+    .mascot-avatar-wrap.is-hovered:not(.is-working) .copilot-hesam-mascot {
+      animation:
+        cMascotHoverPeek 0.56s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+        cMascotHoverSway 2.1s ease-in-out 0.56s infinite;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.16));
+    }
+
+    .mascot-avatar-wrap:not(.is-working):not(.is-typing):not(.is-done):hover .mascot-hover-pill,
+    .mascot-avatar-wrap.is-hovered:not(.is-working):not(.is-typing):not(.is-done) .mascot-hover-pill {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+    }
+
+    .mascot-avatar-wrap:not(.is-working):not(.is-typing):not(.is-done):hover .mascot-hover-pill svg,
+    .mascot-avatar-wrap.is-hovered:not(.is-working):not(.is-typing):not(.is-done) .mascot-hover-pill svg {
+      animation: cMascotWave 0.72s ease-in-out infinite;
+    }
+
+    /* ── State 2: User Is Typing ── */
+    .mascot-avatar-wrap.is-typing:not(.is-working) .copilot-hesam-mascot {
+      animation: cMascotTyping 1.3s ease-in-out infinite;
+      filter: drop-shadow(0 4px 8px rgba(99, 102, 241, 0.22));
+    }
+
+    .mascot-avatar-wrap.is-typing:not(.is-working) .mascot-work-aura {
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.42) 0%, rgba(56, 189, 248, 0.16) 62%, transparent 100%);
+      opacity: 0.52;
+      transform: scale(0.95);
+      animation: cMascotTypingGlow 1.7s ease-in-out infinite;
+    }
+
+    .mascot-avatar-wrap.is-typing:not(.is-working) .mascot-typing-bubble {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+    }
+
+    .mascot-avatar-wrap.is-typing:not(.is-working) .mascot-typing-bubble i {
+      animation: cMascotDot 1.05s ease-in-out infinite;
+    }
+    .mascot-avatar-wrap.is-typing:not(.is-working) .mascot-typing-bubble i:nth-child(2) {
+      animation-delay: 0.16s;
+    }
+    .mascot-avatar-wrap.is-typing:not(.is-working) .mascot-typing-bubble i:nth-child(3) {
+      animation-delay: 0.32s;
+    }
+
+    /* ── State 3: Working / Generating ── */
+    .mascot-avatar-wrap.is-working .copilot-hesam-mascot {
+      animation: cMascotWorking 1.05s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+      filter: drop-shadow(0 5px 10px rgba(236, 72, 153, 0.26));
+    }
+
+    .mascot-avatar-wrap.is-working .mascot-work-aura {
+      opacity: 0.44;
+      transform: scale(1.08);
+      animation: cMascotAuraSpin 2.2s linear infinite;
+    }
+
+    body.copilot-dark .mascot-avatar-wrap.is-working .mascot-work-aura {
+      opacity: 0.58;
+    }
+
+    .mascot-avatar-wrap.is-working .mascot-spark {
+      opacity: 1;
+      animation: cMascotSparkTwinkle 1.25s ease-in-out infinite;
+    }
+    .mascot-avatar-wrap.is-working .mascot-spark.s2 { animation-delay: 0.42s; }
+    .mascot-avatar-wrap.is-working .mascot-spark.s3 { animation-delay: 0.84s; }
+
+    .mascot-avatar-wrap.is-working + .header-title-pill {
+      box-shadow: 0 3px 16px rgba(236, 72, 153, 0.16), 0 0 0 1px rgba(139, 92, 246, 0.24);
+      transition: box-shadow 0.25s ease;
+    }
+
+    /* ── State 4: Done Celebration ── */
+    .mascot-avatar-wrap.is-done:not(.is-working) .copilot-hesam-mascot {
+      animation: cMascotCelebrate 0.88s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      filter: drop-shadow(0 5px 10px rgba(16, 185, 129, 0.24));
+    }
+
+    .mascot-avatar-wrap.is-done:not(.is-working) .mascot-done-badge {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+
+    @keyframes cMascotIdle {
+      0%, 100% { transform: translateY(0px) scale(1, 1) rotate(0deg); }
+      50% { transform: translateY(-1.8px) scale(1.01, 1.022) rotate(0.6deg); }
+    }
+
+    @keyframes cMascotHoverPeek {
+      0% { transform: translateY(0px) scale(1, 1) rotate(0deg); }
+      38% { transform: translateY(-6.5px) scale(1.13, 1.15) rotate(-7deg); }
+      72% { transform: translateY(-4.5px) scale(1.12, 1.1) rotate(4.5deg); }
+      100% { transform: translateY(-5px) scale(1.12, 1.12) rotate(-2deg); }
+    }
+
+    @keyframes cMascotHoverSway {
+      0%, 100% { transform: translateY(-5px) scale(1.12) rotate(-2deg); }
+      50% { transform: translateY(-6.5px) scale(1.13) rotate(3.2deg); }
+    }
+
+    @keyframes cMascotWave {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(18deg); }
+      50% { transform: rotate(-10deg); }
+      75% { transform: rotate(14deg); }
+    }
+
+    @keyframes cMascotTyping {
+      0%, 100% { transform: translateY(-2px) scale(1.06, 1.05) rotate(-4.5deg); }
+      25% { transform: translateY(-0.5px) scale(1.07, 1.02) rotate(0deg); }
+      50% { transform: translateY(-2.4px) scale(1.06, 1.05) rotate(4.5deg); }
+      75% { transform: translateY(-0.5px) scale(1.07, 1.02) rotate(0deg); }
+    }
+
+    @keyframes cMascotTypingGlow {
+      0%, 100% { opacity: 0.38; transform: scale(0.88); }
+      50% { opacity: 0.62; transform: scale(1.02); }
+    }
+
+    @keyframes cMascotDot {
+      0%, 80%, 100% { transform: translateY(0px) scale(0.92); opacity: 0.55; }
+      40% { transform: translateY(-3px) scale(1.15); opacity: 1; }
+    }
+
+    @keyframes cMascotWorking {
+      0%, 100% { transform: translateY(0px) scale(1.04, 0.96) rotate(0deg); }
+      24% { transform: translateY(-6.5px) scale(1.03, 1.09) rotate(-5.5deg); }
+      50% { transform: translateY(-0.5px) scale(1.06, 0.95) rotate(0deg); }
+      74% { transform: translateY(-6px) scale(1.03, 1.08) rotate(5.5deg); }
+    }
+
+    @keyframes cMascotAuraSpin {
+      0% { transform: scale(1.02) rotate(0deg); }
+      50% { transform: scale(1.16) rotate(180deg); }
+      100% { transform: scale(1.02) rotate(360deg); }
+    }
+
+    @keyframes cMascotSparkTwinkle {
+      0%, 100% { transform: scale(0.45) rotate(0deg) translateY(2px); opacity: 0.2; }
+      45% { transform: scale(1.15) rotate(22deg) translateY(-3px); opacity: 1; }
+    }
+
+    @keyframes cMascotCelebrate {
+      0% { transform: translateY(0px) scale(1, 1) rotate(0deg); }
+      28% { transform: translateY(-8px) scale(1.08, 1.13) rotate(-6deg); }
+      55% { transform: translateY(-1px) scale(1.06, 0.96) rotate(3deg); }
+      78% { transform: translateY(-4.5px) scale(1.05, 1.06) rotate(-2deg); }
+      100% { transform: translateY(0px) scale(1, 1) rotate(0deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .mascot-avatar-wrap .copilot-hesam-mascot,
+      .c-collapsed-mascot .copilot-hesam-mascot,
+      .mascot-work-aura,
+      .mascot-spark,
+      .mascot-typing-bubble i,
+      .mascot-hover-pill svg {
+        animation: none !important;
+      }
     }
 
     /* Creator / About Modal */
@@ -2826,7 +3112,29 @@
 
       <div class="header-center-mascot">
         <div class="mascot-avatar-wrap" id="copilot-mascot-btn" title="About Creator">
-          <img class="copilot-hesam-mascot" alt="Hesam" style="width:48px;height:48px;object-fit:contain;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.12));" />
+          <span class="mascot-work-aura" aria-hidden="true"></span>
+          <img class="copilot-hesam-mascot" alt="Hesam" style="width:48px;height:48px;object-fit:contain;display:block;" />
+          <span class="mascot-hover-pill" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FF6B4A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"></path>
+              <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"></path>
+              <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"></path>
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+            </svg>
+          </span>
+          <span class="mascot-typing-bubble" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="mascot-spark s1" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>
+          </span>
+          <span class="mascot-spark s2" aria-hidden="true">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>
+          </span>
+          <span class="mascot-spark s3" aria-hidden="true">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>
+          </span>
+          <span class="mascot-done-badge" aria-hidden="true">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </span>
         </div>
         <div class="header-title-pill" id="copilot-title-pill">Ready to design</div>
       </div>
@@ -4878,6 +5186,9 @@
         histIdx = logHistory.length - 1;
         ensureLogRefs();
         durEntry = logEntriesEl ? logEntriesEl.lastElementChild : null;
+        if (type !== 'GET_FILE_INFO' && type !== 'RESIZE_UI' && type !== 'PING' && typeof window.__pulseMascotWorking === 'function') {
+          window.__pulseMascotWorking(1800);
+        }
       }
       var t0 = Date.now();
       return _origSendPluginCommand(type, params, timeoutMs).then(
@@ -5644,6 +5955,79 @@
   var resetChatBtn = document.getElementById('copilot-reset-chat-btn');
   var titlePill = document.getElementById('copilot-title-pill');
   var mascotBtn = document.getElementById('copilot-mascot-btn');
+  var collapsedMascotEl = document.querySelector('.c-collapsed-mascot');
+  var mascotTypingTimer = null;
+  var mascotDoneTimer = null;
+  var mascotExternalWorkTimer = null;
+  var mascotExternalWorking = false;
+
+  function syncMascotWorkingUI() {
+    var working = !!(isBusy || mascotExternalWorking);
+    if (mascotBtn) {
+      mascotBtn.classList.toggle('is-working', working);
+      if (working) {
+        mascotBtn.classList.remove('is-typing', 'is-done');
+        if (mascotTypingTimer) { clearTimeout(mascotTypingTimer); mascotTypingTimer = null; }
+      }
+    }
+    if (collapsedMascotEl) {
+      collapsedMascotEl.classList.toggle('is-working', working);
+    }
+  }
+
+  function setMascotTyping(active) {
+    if (!mascotBtn) return;
+    if (mascotTypingTimer) {
+      clearTimeout(mascotTypingTimer);
+      mascotTypingTimer = null;
+    }
+    if (!active || isBusy || mascotExternalWorking) {
+      mascotBtn.classList.remove('is-typing');
+      return;
+    }
+    mascotBtn.classList.remove('is-done');
+    mascotBtn.classList.add('is-typing');
+    mascotTypingTimer = setTimeout(function() {
+      if (mascotBtn) mascotBtn.classList.remove('is-typing');
+      mascotTypingTimer = null;
+    }, 1500);
+  }
+
+  function pulseMascotDone() {
+    if (!mascotBtn || isBusy || mascotExternalWorking) return;
+    if (mascotDoneTimer) clearTimeout(mascotDoneTimer);
+    mascotBtn.classList.remove('is-typing');
+    mascotBtn.classList.remove('is-done');
+    void mascotBtn.offsetWidth;
+    mascotBtn.classList.add('is-done');
+    mascotDoneTimer = setTimeout(function() {
+      if (mascotBtn) mascotBtn.classList.remove('is-done');
+      mascotDoneTimer = null;
+    }, 1300);
+  }
+
+  window.__pulseMascotWorking = function(durationMs) {
+    mascotExternalWorking = true;
+    syncMascotWorkingUI();
+    if (mascotExternalWorkTimer) clearTimeout(mascotExternalWorkTimer);
+    mascotExternalWorkTimer = setTimeout(function() {
+      mascotExternalWorking = false;
+      mascotExternalWorkTimer = null;
+      syncMascotWorkingUI();
+    }, durationMs || 1800);
+  };
+
+  window.__setMascotPreviewState = function(state) {
+    if (!mascotBtn) return;
+    mascotBtn.classList.remove('is-hovered', 'is-typing', 'is-working', 'is-done');
+    if (collapsedMascotEl) collapsedMascotEl.classList.remove('is-working');
+    if (state === 'hover') mascotBtn.classList.add('is-hovered');
+    else if (state === 'typing') mascotBtn.classList.add('is-typing');
+    else if (state === 'working') {
+      mascotBtn.classList.add('is-working');
+      if (collapsedMascotEl) collapsedMascotEl.classList.add('is-working');
+    } else if (state === 'done') mascotBtn.classList.add('is-done');
+  };
   var HESAM_MASCOT_SRC = 'data:image/webp;base64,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';
   document.querySelectorAll('.copilot-hesam-mascot').forEach(function(img) { img.src = HESAM_MASCOT_SRC; });
   var aboutBackdrop = document.getElementById('copilot-about-backdrop');
@@ -5669,6 +6053,7 @@
     if (typeof window.__deriveAndRenderStatus === 'function') {
       window.__deriveAndRenderStatus();
     }
+    syncMascotWorkingUI();
   }
 
   function renderStarterChips() {
@@ -5715,6 +6100,7 @@
           copilotInput.style.height = 'auto';
           copilotInput.style.height = Math.min(copilotInput.scrollHeight, 110) + 'px';
           copilotInput.focus();
+          setMascotTyping(true);
         }
       });
       box.appendChild(btn);
@@ -6656,6 +7042,7 @@
     var nextH = Math.min(copilotInput.scrollHeight, 110);
     copilotInput.style.height = nextH + 'px';
     copilotInput.style.overflowY = copilotInput.scrollHeight > 110 ? 'auto' : 'hidden';
+    setMascotTyping(copilotInput.value.trim().length > 0);
 
     // Auto-open @ mention menu when typing @ in the input
     var pos = copilotInput.selectionStart || 0;
@@ -6699,8 +7086,13 @@
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       if (skillsMenu) skillsMenu.style.display = 'none';
+      setMascotTyping(false);
       submitPrompt();
     }
+  });
+
+  copilotInput.addEventListener('blur', function() {
+    setMascotTyping(false);
   });
 
   function highlightActiveSkillRow() {
@@ -7431,6 +7823,7 @@
 
   function submitPrompt() {
     if (isBusy) return;
+    setMascotTyping(false);
     var text = copilotInput.value.trim();
     if (!text && !attachedImages.length) return;
 
@@ -7573,6 +7966,7 @@
           b.cardThumb.textContent = '✓';
           b.cardTitle.textContent = msg.result || entry.targetName || (I18N[currentLang].doneResult || 'Done');
           b.cardSub.textContent = entry.modelLabel + ' · ' + entry.duration + 's';
+          pulseMascotDone();
         } else {
           b.card.className = 'c-artifact-card error';
           b.cardThumb.textContent = '!';
