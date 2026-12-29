@@ -2749,7 +2749,7 @@
       border: 1px solid var(--c-border-strong);
       border-radius: 16px;
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
-      width: 268px;
+      width: 296px;
       max-width: calc(100vw - 24px);
       z-index: 2400;
       padding: 6px;
@@ -2853,21 +2853,27 @@
     .ag-model-row {
       position: relative;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px 8px;
+      flex-direction: column;
+      gap: 4px;
       padding: 7px 10px;
       border-radius: 10px;
       cursor: pointer;
       color: var(--c-text);
       transition: background 0.12s;
     }
+    .ag-model-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      min-width: 0;
+    }
     .ag-model-row:hover, .ag-model-row.hovered { background: var(--c-menu-hover); }
     .ag-model-row.selected { font-weight: 600; }
-    .ag-model-left { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
-    .ag-model-title { font-size: 12.5px; white-space: nowrap; }
-    .ag-model-effort { color: var(--c-text-muted); font-size: 11px; font-weight: 400; white-space: nowrap; }
+    .ag-model-left { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+    .ag-model-title { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ag-model-effort { color: var(--c-text-muted); font-size: 11px; font-weight: 400; white-space: nowrap; flex-shrink: 0; }
     .ag-model-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; white-space: nowrap; }
     .ag-badge-new {
       background: var(--c-surface-soft);
@@ -7000,7 +7006,7 @@
     (flatModels || []).forEach(function(m) {
       if (!m || !m.id) return;
       var label = String(m.label || m.id).trim();
-      var match = label.match(/^(.+?)\s*\((Low|Medium|High|XHigh|Max|Neon|Carbon|Argon|Local)\)\s*$/i);
+      var match = label.match(/^(.+?)\s*\((Low|Medium|High|XHigh|Extra|Max|Neon|Carbon|Argon|Local)\)\s*$/i);
       var baseName = match ? match[1].trim() : label;
       var tier = match ? match[2].trim() : '';
       var prov = m.provider || (typeof activeProvider === 'string' ? activeProvider : 'antigravity');
@@ -7009,13 +7015,15 @@
         byName[groupKey] = {
           name: baseName,
           provider: prov,
-          baseId: m.id.replace(/-(?:low|medium|high|xhigh|max)$/i, ''),
+          isNew: !!m.is_new,
+          baseId: m.id.replace(/-(?:low|medium|high|xhigh|extra|max)$/i, ''),
           tiers: [],
           variants: {}
         };
         groups.push(byName[groupKey]);
       }
       var g = byName[groupKey];
+      if (m.is_new) g.isNew = true;
       var tierKey = tier || 'Default';
       if (g.tiers.indexOf(tierKey) === -1 && tier) g.tiers.push(tier);
       g.variants[tierKey] = m.id;
@@ -7172,7 +7180,7 @@
       row.setAttribute('data-name', g.name);
       row.setAttribute('data-effort', selectedTierForGroup);
 
-      var isNew = /carbon|neon|argon|hydrogen|5\.5/i.test(g.name);
+      var isNew = !!(g.isNew || /carbon|neon|argon|hydrogen|5\.6|5\.5|5\.2/i.test(g.name));
       var subHtml = '';
       if (hasTiers) {
         subHtml = '<div class="ag-submenu"><div class="ag-submenu-title">Effort Level</div>' +
@@ -7184,14 +7192,16 @@
       }
 
       row.innerHTML =
-        '<div class="ag-model-left">' +
-          '<span class="ag-model-title">' + escapeHtml(g.name) + '</span>' +
-          (selectedTierForGroup ? '<span class="ag-model-effort">' + escapeHtml(selectedTierForGroup) + '</span>' : '') +
-        '</div>' +
-        '<div class="ag-model-right">' +
-          (isSelectedGroup ? '<span class="ag-check-icon">✓</span>' : '') +
-          (isNew ? '<span class="ag-badge-new">New ⓘ</span>' : '') +
-          (hasTiers ? '<span class="ag-arrow-icon">›</span>' : '') +
+        '<div class="ag-model-main">' +
+          '<div class="ag-model-left">' +
+            '<span class="ag-model-title">' + escapeHtml(g.name) + '</span>' +
+            (selectedTierForGroup ? '<span class="ag-model-effort">' + escapeHtml(selectedTierForGroup) + '</span>' : '') +
+          '</div>' +
+          '<div class="ag-model-right">' +
+            (isSelectedGroup ? '<span class="ag-check-icon">✓</span>' : '') +
+            (isNew ? '<span class="ag-badge-new">New ⓘ</span>' : '') +
+            (hasTiers ? '<span class="ag-arrow-icon">›</span>' : '') +
+          '</div>' +
         '</div>' +
         subHtml;
       modelMenu.appendChild(row);
@@ -7210,7 +7220,7 @@
   function loadAndRenderModels(forceRefresh) {
     if (!modelMenu) return Promise.resolve();
     var queryProv = (typeof activeProvider === 'string' && activeProvider === 'custom') ? 'custom' : 'all';
-    var cacheKey = 'copilot_cached_models_v2_' + queryProv;
+    var cacheKey = 'copilot_cached_models_v3_' + queryProv;
     if (!forceRefresh) {
       try {
         var cachedRaw = localStorage.getItem(cacheKey);

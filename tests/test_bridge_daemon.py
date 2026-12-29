@@ -77,6 +77,40 @@ class BridgeDaemonUnitTests(unittest.TestCase):
         self.assertIn("radius/card=16", block)
         self.assertIn("Heading/H1 (Inter Bold 28px)", block)
 
+    def test_load_claude_catalog_models(self):
+        with tempfile.TemporaryDirectory() as td:
+            sample = {
+                "version": 2,
+                "fetchedAt": 1798577978950,
+                "catalog": {
+                    "config": {
+                        "models": [
+                            {
+                                "id": "claude-opus-5-6",
+                                "name": "Opus 5.6",
+                                "section": "main",
+                                "thinking": {
+                                    "effort_options": [
+                                        {"id": "low", "name": "Low"},
+                                        {"id": "medium", "name": "Medium"},
+                                        {"id": "xhigh", "name": "Extra"},
+                                    ]
+                                },
+                            },
+                            {"id": "claude-opus-4-6", "name": "Opus 4.6", "section": "overflow"},
+                            {"id": "claude-old", "name": "Old", "section": "main", "disabled": True},
+                        ]
+                    }
+                },
+            }
+            with open(os.path.join(td, "sample-ccd.json"), "w", encoding="utf-8") as f:
+                json.dump(sample, f)
+            models = bd._load_claude_catalog_models(td)
+            self.assertEqual(len(models), 3)
+            self.assertEqual(models[0]["id"], "claude-opus-5-6::low")
+            self.assertEqual(models[2]["id"], "claude-opus-5-6::xhigh")
+            self.assertEqual(models[2]["label"], "Claude Opus 5.6 (CLI) (Extra)")
+
 
 class BridgeDaemonHttpTests(unittest.TestCase):
     @classmethod

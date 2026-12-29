@@ -269,24 +269,100 @@ def _detect_claude_versions(bin_path):
         return {}
 
 
+def _load_claude_catalog_models(catalog_dir=None):
+    """Read Claude Code's own live synced model catalog (~/.claude/cache/model-catalog/*.json)."""
+    cdir = catalog_dir or os.path.expanduser("~/.claude/cache/model-catalog")
+    if not os.path.isdir(cdir):
+        return []
+    candidates = []
+    try:
+        for fn in os.listdir(cdir):
+            if not fn.endswith(".json") or fn.endswith(".badges.json") or fn.endswith(".headless-failed.json"):
+                continue
+            fp = os.path.join(cdir, fn)
+            try:
+                with open(fp, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                models = ((data.get("catalog") or {}).get("config") or {}).get("models")
+                if isinstance(models, list) and models:
+                    fetched = data.get("fetchedAt") or int(os.path.getmtime(fp) * 1000)
+                    candidates.append((fetched, fp, models))
+            except Exception:
+                continue
+    except Exception:
+        return []
+    if not candidates:
+        return []
+    candidates.sort(key=lambda x: x[0], reverse=True)
+    raw_models = candidates[0][2]
+
+    out = []
+    seen = set()
+    for m in raw_models:
+        if not isinstance(m, dict) or m.get("disabled"):
+            continue
+        if m.get("section") != "main":
+            continue
+        mid = (m.get("id") or "").strip()
+        if not mid or mid in seen:
+            continue
+        seen.add(mid)
+        raw_name = (m.get("name") or mid).strip()
+        pretty = raw_name if raw_name.lower().startswith("claude") else f"Claude {raw_name}"
+        pretty = f"{pretty} (CLI)"
+
+        # Extract exact effort IDs and human display names (e.g. xhigh -> Extra)
+        effort_pairs = []
+        eff_opts = (m.get("thinking") or {}).get("effort_options") or []
+        for opt in eff_opts:
+            if isinstance(opt, dict) and opt.get("id"):
+                eid = str(opt["id"]).strip().lower()
+                ename = str(opt.get("name") or eid.capitalize()).strip()
+                effort_pairs.append((eid, ename))
+        if not effort_pairs:
+            rt_effs = (m.get("runtime") or {}).get("effort_levels") or ["low", "medium", "high", "xhigh", "max"]
+            for eid in rt_effs:
+                el = str(eid).strip().lower()
+                ename = "Extra" if el == "xhigh" else el.capitalize()
+                effort_pairs.append((el, ename))
+
+        for eid, ename in effort_pairs:
+            out.append({
+                "id": f"{mid}::{eid}",
+                "label": f"{pretty} ({ename})",
+                "provider": "claude",
+                "is_new": True,
+            })
+    return out
+
+
 def parse_claude_models():
     bin_path = find_cli("claude")
     if not bin_path:
         return []
-    efforts = ["Low", "Medium", "High", "XHigh", "Max"]
+
+    # 1. Primary source: Claude Code's live server-synced model catalog cache
+    catalog_models = _load_claude_catalog_models()
+    if catalog_models:
+        return catalog_models
+
+    # 2. Fallback: parse --help + installed binary strings when catalog cache is not yet present
+    efforts = [("low", "Low"), ("medium", "Medium"), ("high", "High"), ("xhigh", "Extra"), ("max", "Max")]
     aliases = ["opus", "sonnet", "haiku"]
     try:
         env = os.environ.copy()
         env["PATH"] = EXTRA_PATH + ":" + env.get("PATH", "")
         p = subprocess.run([bin_path, "--help"], capture_output=True, text=True, timeout=6, env=env)
         help_txt = p.stdout + "\n" + p.stderr
-        # Dynamically parse --effort levels: (low, medium, high, xhigh, max)
         em = re.search(r"--effort\s+<[^>]+>[\s\S]{0,160}?\(([a-zA-Z0-9_,\s-]+)\)", help_txt)
         if em:
-            parsed_eff = [x.strip().capitalize() for x in em.group(1).split(",") if x.strip()]
-            # Preserve nice casing for XHigh
-            efforts = ["XHigh" if e.lower() == "xhigh" else e for e in parsed_eff]
-        # Dynamically extract rolling model aliases mentioned in --model help
+            parsed = []
+            for x in em.group(1).split(","):
+                xl = x.strip().lower()
+                if xl:
+                    parsed.append((xl, "Extra" if xl == "xhigh" else xl.capitalize()))
+            if parsed:
+                efforts = parsed
         mm = re.search(r"--model\s+<[^>]+>[\s\S]{0,220}?\(e\.g\.\s*([^)]+)\)", help_txt)
         if mm:
             found_aliases = re.findall(r"'([a-zA-Z0-9._-]+)'", mm.group(1))
@@ -295,7 +371,6 @@ def parse_claude_models():
                     aliases.insert(0, a)
     except Exception:
         pass
-    # Also check user's ~/.claude/settings.json for any configured explicit model
     try:
         sp = os.path.expanduser("~/.claude/settings.json")
         if os.path.exists(sp):
@@ -317,8 +392,8 @@ def parse_claude_models():
             pretty = f"Claude {a.capitalize()}{ver_str} (CLI)"
         else:
             pretty = f"{a} (CLI)"
-        for ef in efforts:
-            out.append({"id": f"{a}::{ef.lower()}", "label": f"{pretty} ({ef})", "provider": "claude"})
+        for eid, ename in efforts:
+            out.append({"id": f"{a}::{eid}", "label": f"{pretty} ({ename})", "provider": "claude"})
     return out
 
 CACHED_OTHER_MODELS = {}
