@@ -406,7 +406,36 @@ def extract_code_and_message(raw_text):
     return message, code
 
 
-def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, model_id, provider="antigravity", custom_cmd="", skills=None, images=None):
+def format_design_tokens_prompt(design_tokens):
+    if not isinstance(design_tokens, dict):
+        return ""
+    lines = []
+    colors = design_tokens.get("colors") or []
+    paint_styles = design_tokens.get("paintStyles") or []
+    numbers = design_tokens.get("numbers") or []
+    text_styles = design_tokens.get("textStyles") or []
+    if colors:
+        c_str = ", ".join(f"{c.get('name')}={c.get('hex')}" for c in colors[:30] if isinstance(c, dict) and c.get("name") and c.get("hex"))
+        if c_str:
+            lines.append(f"- Color Variables: {c_str}")
+    if paint_styles:
+        p_str = ", ".join(f"{p.get('name')}={p.get('hex')}" for p in paint_styles[:20] if isinstance(p, dict) and p.get("name") and p.get("hex"))
+        if p_str:
+            lines.append(f"- Paint Styles: {p_str}")
+    if numbers:
+        n_str = ", ".join(f"{n.get('name')}={n.get('value')}" for n in numbers[:24] if isinstance(n, dict) and n.get("name") is not None)
+        if n_str:
+            lines.append(f"- Spacing/Radius Variables: {n_str}")
+    if text_styles:
+        t_str = ", ".join(f"{t.get('name')} ({t.get('family')} {t.get('style')} {t.get('size')}px)" for t in text_styles[:16] if isinstance(t, dict) and t.get("name"))
+        if t_str:
+            lines.append(f"- Text Styles: {t_str}")
+    if not lines:
+        return ""
+    return "\nFILE DESIGN SYSTEM TOKENS (prefer matching these exact colors, typography, and spacing):\n" + "\n".join(lines) + "\n"
+
+
+def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, model_id, provider="antigravity", custom_cmd="", skills=None, images=None, design_tokens=None):
     global CONVERSATION_ID
     start_ts = time.time()
 
@@ -464,6 +493,7 @@ def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, mode
                     except Exception:
                         pass
 
+        tokens_note = format_design_tokens_prompt(design_tokens)
         sel_json = json.dumps(selection, ensure_ascii=False) if selection else "null (nothing selected)"
         if len(sel_json) > 18000:
             sel_json = sel_json[:18000] + "... [truncated]"
@@ -471,6 +501,7 @@ def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, mode
         full_prompt = (
             f"{SYSTEM_INSTRUCTIONS}\n\n"
             f"{skills_note}"
+            f"{tokens_note}"
             f"CURRENT FIGMA SELECTION JSON:\n{sel_json}\n"
             f"{img_note}\n"
             f"USER REQUEST:\n{prompt_text}"
@@ -489,6 +520,8 @@ def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, mode
             init_steps = [{"verb": "Analyzed", "icon": "analyze", "target": selection.get("name") if isinstance(selection, dict) and selection.get("name") else "Canvas context", "detail": sel_label}]
             for sname in loaded_skill_names:
                 init_steps.append({"verb": "Loaded", "icon": "tool", "target": f"@{sname}"})
+            if tokens_note:
+                init_steps.append({"verb": "Loaded", "icon": "tool", "target": "Design Tokens"})
             for _, nm in saved_img_paths:
                 init_steps.append({"verb": "Loaded", "icon": "image", "target": nm})
             init_steps.append({"verb": "Thinking", "target": model_id})
@@ -1021,6 +1054,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             provider = data.get("provider") or "antigravity"
             custom_cmd = data.get("customCommand") or ""
             skills = data.get("skills") or []
+            design_tokens = data.get("designTokens")
 
             with JOB_LOCK:
                 JOB_COUNTER += 1
@@ -1035,7 +1069,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
             t = threading.Thread(
                 target=run_provider_job,
-                args=(job_id, prompt_text, selection, image_b64, image_mime, model_id, provider, custom_cmd, skills, images_list),
+                args=(job_id, prompt_text, selection, image_b64, image_mime, model_id, provider, custom_cmd, skills, images_list, design_tokens),
                 daemon=True
             )
             t.start()

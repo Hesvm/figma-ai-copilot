@@ -7904,13 +7904,175 @@ figma.ui.onmessage = async (msg) => {
     sendCopilotSelection();
     return;
   }
+  if (msg && msg.type === 'COPILOT_CAPTURE_SELECTION_SNAPSHOT') {
+    const requestId = msg.requestId;
+    try {
+      const sel = figma.currentPage.selection;
+      if (!sel || sel.length === 0 || typeof sel[0].exportAsync !== 'function') {
+        figma.ui.postMessage({ type: 'COPILOT_SNAPSHOT_RESULT', requestId: requestId, success: false, error: 'No exportable selection' });
+        return;
+      }
+      const target = sel[0];
+      const maxW = Math.min(768, Math.max(320, Math.round(target.width || 640)));
+      const bytes = await target.exportAsync({
+        format: 'JPG',
+        constraint: { type: 'WIDTH', value: maxW }
+      });
+      const b64 = figma.base64Encode(bytes);
+      figma.ui.postMessage({
+        type: 'COPILOT_SNAPSHOT_RESULT',
+        requestId: requestId,
+        success: true,
+        base64: b64,
+        mime: 'image/jpeg',
+        name: 'selection-' + (target.name || 'node').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 32) + '.jpg'
+      });
+    } catch (snapErr) {
+      figma.ui.postMessage({
+        type: 'COPILOT_SNAPSHOT_RESULT',
+        requestId: requestId,
+        success: false,
+        error: snapErr && snapErr.message ? snapErr.message : String(snapErr)
+      });
+    }
+    return;
+  }
+  if (msg && msg.type === 'COPILOT_GET_DESIGN_TOKENS') {
+    const requestId = msg.requestId;
+    try {
+      const tokens = { colors: [], numbers: [], textStyles: [], paintStyles: [] };
+      try {
+        if (figma.variables && typeof figma.variables.getLocalVariablesAsync === 'function') {
+          const cols = await figma.variables.getLocalVariableCollectionsAsync();
+          const defaultModeByCol = {};
+          cols.forEach(function(c) { defaultModeByCol[c.id] = c.defaultModeId; });
+          const vars = await figma.variables.getLocalVariablesAsync();
+          for (let i = 0; i < vars.length; i++) {
+            const v = vars[i];
+            const modeId = defaultModeByCol[v.variableCollectionId];
+            const val = modeId && v.valuesByMode ? v.valuesByMode[modeId] : null;
+            if (v.resolvedType === 'COLOR' && val && typeof val === 'object' && 'r' in val && tokens.colors.length < 36) {
+              tokens.colors.push({ name: v.name, hex: _copilotRgbToHex(val), id: v.id });
+            } else if (v.resolvedType === 'FLOAT' && typeof val === 'number' && tokens.numbers.length < 24) {
+              tokens.numbers.push({ name: v.name, value: Math.round(val * 100) / 100, id: v.id });
+            }
+          }
+        }
+      } catch (_ve) {}
+      try {
+        if (typeof figma.getLocalPaintStylesAsync === 'function') {
+          const pStyles = await figma.getLocalPaintStylesAsync();
+          for (let i = 0; i < Math.min(pStyles.length, 24); i++) {
+            const ps = pStyles[i];
+            const solid = Array.isArray(ps.paints) ? ps.paints.find(function(p) { return p.type === 'SOLID' && p.visible !== false; }) : null;
+            if (solid && solid.color) {
+              tokens.paintStyles.push({ name: ps.name, hex: _copilotRgbToHex(solid.color) });
+            }
+          }
+        }
+      } catch (_pe) {}
+      try {
+        if (typeof figma.getLocalTextStylesAsync === 'function') {
+          const tStyles = await figma.getLocalTextStylesAsync();
+          for (let i = 0; i < Math.min(tStyles.length, 20); i++) {
+            const ts = tStyles[i];
+            tokens.textStyles.push({
+              name: ts.name,
+              family: ts.fontName ? ts.fontName.family : '',
+              style: ts.fontName ? ts.fontName.style : '',
+              size: ts.fontSize
+            });
+          }
+        }
+      } catch (_te) {}
+      figma.ui.postMessage({ type: 'COPILOT_DESIGN_TOKENS_RESULT', requestId: requestId, success: true, tokens: tokens });
+    } catch (tokErr) {
+      figma.ui.postMessage({
+        type: 'COPILOT_DESIGN_TOKENS_RESULT',
+        requestId: requestId,
+        success: false,
+        error: tokErr && tokErr.message ? tokErr.message : String(tokErr)
+      });
+    }
+    return;
+  }
+  if (msg && msg.type === 'COPILOT_REVERT_NODES') {
+    const requestId = msg.requestId;
+    const ids = Array.isArray(msg.nodeIds) ? msg.nodeIds : [];
+    let removed = 0;
+    try {
+      for (let i = 0; i < ids.length; i++) {
+        try {
+          const nd = await figma.getNodeByIdAsync(ids[i]);
+          if (nd && !nd.removed && typeof nd.remove === 'function') {
+            nd.remove();
+            removed++;
+          }
+        } catch (_re) {}
+      }
+      if (removed > 0 && typeof figma.commitUndo === 'function') {
+        figma.commitUndo();
+      }
+      sendCopilotSelection();
+      figma.ui.postMessage({ type: 'COPILOT_REVERT_RESULT', requestId: requestId, success: true, removedCount: removed });
+    } catch (revErr) {
+      figma.ui.postMessage({
+        type: 'COPILOT_REVERT_RESULT',
+        requestId: requestId,
+        success: false,
+        error: revErr && revErr.message ? revErr.message : String(revErr)
+      });
+    }
+    return;
+  }
+  if (msg && msg.type === 'COPILOT_SAVE_CHAT') {
+    try {
+      const fKey = 'copilot_chat_v1_' + String(figma.fileKey || figma.root.name || 'default').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48);
+      const items = Array.isArray(msg.messages) ? msg.messages.slice(-20) : [];
+      await figma.clientStorage.setAsync(fKey, items);
+    } catch (_se) {}
+    return;
+  }
+  if (msg && msg.type === 'COPILOT_LOAD_CHAT') {
+    try {
+      const fKey = 'copilot_chat_v1_' + String(figma.fileKey || figma.root.name || 'default').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48);
+      const saved = await figma.clientStorage.getAsync(fKey);
+      const savedSize = await figma.clientStorage.getAsync('copilot_window_size_v1');
+      figma.ui.postMessage({
+        type: 'COPILOT_CHAT_LOADED',
+        messages: Array.isArray(saved) ? saved : [],
+        windowSize: savedSize && typeof savedSize.width === 'number' ? savedSize : null
+      });
+    } catch (_le) {
+      figma.ui.postMessage({ type: 'COPILOT_CHAT_LOADED', messages: [], windowSize: null });
+    }
+    return;
+  }
+  if (msg && msg.type === 'COPILOT_RESIZE_WINDOW') {
+    try {
+      const w = Math.max(340, Math.min(720, Math.round(Number(msg.width) || 420)));
+      const h = Math.max(460, Math.min(920, Math.round(Number(msg.height) || 680)));
+      figma.ui.resize(w, h);
+      if (msg.persist !== false) {
+        await figma.clientStorage.setAsync('copilot_window_size_v1', { width: w, height: h });
+      }
+    } catch (_rze) {}
+    return;
+  }
   if (msg && msg.type === 'COPILOT_EXECUTE_CODE') {
     const jobId = msg.jobId;
     const code = msg.code || '';
     try {
       const sel = figma.currentPage.selection;
+      const beforeIds = new Set(figma.currentPage.children.map(function(n) { return n.id; }));
       const fn = new _CopilotAsyncFn('figma', 'selection', code);
       const result = await fn(_copilotExecFigma, sel);
+      const createdNodeIds = figma.currentPage.children
+        .filter(function(n) { return !beforeIds.has(n.id); })
+        .map(function(n) { return n.id; });
+      if (typeof figma.commitUndo === 'function') {
+        figma.commitUndo();
+      }
       sendCopilotSelection();
       let safeResult = '';
       if (result !== undefined && result !== null) {
@@ -7924,7 +8086,8 @@ figma.ui.onmessage = async (msg) => {
         type: 'COPILOT_EXEC_RESULT',
         jobId: jobId,
         success: true,
-        result: safeResult
+        result: safeResult,
+        createdNodeIds: createdNodeIds
       });
     } catch (err) {
       figma.ui.postMessage({

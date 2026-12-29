@@ -30,13 +30,15 @@ Use the AI CLIs already installed on your machine — **Antigravity (`agy`)**, *
 ## ✨ What's Included
 
 ### 1. Live In-Figma AI Copilot + Scrollable Quick-Action Rail
-- **Direct Async Plugin API Execution (`code.js`)** — Reads the selected layer tree (Auto Layout, fills, corner radius, typography, hierarchy) and runs `dynamic-page`-safe Figma Plugin API code live on canvas.
-- **Scrollable Quick-Action Suggestions Above Input** — A single-row horizontally scrollable rail (supports trackpad swipe & vertical mouse wheel) with **10 bilingual (`EN` / `فا`) designer presets**:
-  - 🧹 **Tidy Workspace** · 🏷️ **Rename Layers** · ✨ **Auto Layout** · 📐 **Polish Spacing (8px)** · 🌙 **Dark Mode Variant** · 📱 **Mobile Variant (390px)** · 🧩 **Make Component** · ♿ **Fix Contrast (WCAG AA)** · 🗑️ **Clean Empty Layers** · ▶ **Interactive Demo (`/demo`)**
-- **Real-Time Streaming & Activity Steps** — Shows live progress (`Analyzed`, `Loaded`, `Thinking`, `Generated`) with an instant **Stop (`■`)** button to cancel running jobs.
-- **Inline `@skill` Mentions** — Type `@` to autocomplete local `SKILL.md` / command playbooks from `~/.gemini/config/skills`, `~/.gemini/config/plugins`, `~/.claude/skills`, `~/.claude/commands`, `~/.cursor/skills`, and `~/.agents/skills`.
-- **Up to 5 Reference Images (`+`, `Cmd+V`, or Drag & Drop)** — Attach screenshots or photos directly from Finder or clipboard alongside your canvas selection.
-- **Cursor Pick Mode** — Click the crosshair button to select any nested layer on canvas without losing chat context.
+- **Direct Async Plugin API Execution (`code.js`)** — Reads the selected layer tree (Auto Layout, fills, corner radius, typography, hierarchy) and runs `dynamic-page`-safe Figma Plugin API code live on canvas with `figma.commitUndo()` grouping.
+- **Auto-Fix Self-Healing Execution** — If a generated Figma script throws a runtime error, Copilot automatically performs a 1-shot self-heal repair pass (feeding the exact error and failed script back to the model) and provides a 1-click **`✨ Fix`** button on error cards.
+- **Visual Vision Toggle (`👁`) & Design System Tokens (`🎨`)** — Automatically captures a compact snapshot (`exportAsync`) of your selected layer so the AI *sees* your design, and injects your file's local **Variables**, **Paint Styles**, and **Text Styles** so generated layouts match your real design system.
+- **View Code (`</>`) & 1-Click Revert (`↩`)** — Inspect or copy the exact Figma Plugin JS executed by any step right on its artifact card, or revert newly created nodes in one click.
+- **Scrollable Quick-Action Suggestions Above Input** — A single-row horizontally scrollable rail (supports trackpad swipe & vertical mouse wheel) with **11 bilingual (`EN` / `فا`) designer presets**:
+  - 🧹 **Tidy Workspace** · 🏷️ **Rename Layers** · ✨ **Auto Layout** · 📐 **Polish Spacing (8px)** · 🌙 **Dark Mode Variant** · 📱 **Mobile Variant (390px)** · 🧩 **Make Component** · 🔗 **Connect Prototype** · ♿ **Fix Contrast (WCAG AA)** · 🗑️ **Clean Empty Layers** · ▶ **Interactive Demo (`/demo`)**
+- **Per-File Chat History & Corner Resize Handle** — Persists your recent conversation per Figma file (`figma.clientStorage`) and lets you drag the bottom-right resize grip (`340–720px × 460–920px`) with remembered dimensions.
+- **Expressive 4-Pose 3D Mascot** — Custom 3D character seamlessly morphs poses across **Idle**, **Hover** (wink & wave), **Typing** (curious listening), and **Working** (deep-focus hand-on-chin) states.
+- **Real-Time Streaming, Inline `@skill` Mentions & Multi-Image Input** — Live activity steps with instant **Stop (`■`)**, local `SKILL.md` autocomplete via `@`, **Cursor Pick Mode**, and up to **5 reference images** (`+`, `Cmd+V`, or Drag & Drop).
 
 ### 2. Compact Agent Bridge Mode (`292×54` Collapsible Bar)
 When you are driving Figma from an external AI agent (Claude Code, Antigravity, Cursor, OpenBot) and don't need the chat window taking up canvas space:
@@ -118,11 +120,19 @@ cd figma-ai-copilot
 ```
 
 #### Step 2 — Start the Local Bridge (and Optional MCP Auto-Wire)
+
+**macOS / Linux:**
 ```bash
 bash bridge/install-bridge.sh
 ```
-What `bridge/install-bridge.sh` does:
-1. Starts `bridge/bridge_daemon.py` bound strictly to `127.0.0.1:9444` (and on macOS registers a `LaunchAgent` so it stays running automatically).
+
+**Windows (PowerShell):**
+```powershell
+powershell -ExecutionPolicy Bypass -File bridge\install-bridge.ps1
+```
+
+What the installer does:
+1. Starts `bridge/bridge_daemon.py` bound strictly to `127.0.0.1:9444` (and registers auto-start on login via `LaunchAgent` on macOS or a Startup shortcut on Windows).
 2. If `npx` is available, adds `figma-console` (`npx -y figma-console-mcp@latest`) to Claude Desktop, Cursor, and Antigravity configs if not already configured.
 
 *(Prefer running manually without a background service? Just run `python3 bridge/bridge_daemon.py`.)*

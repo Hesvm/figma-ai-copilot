@@ -23,6 +23,11 @@ test('code.js parses cleanly with zero syntax errors', () => {
   const src = fs.readFileSync(path.join(REPO_ROOT, 'code.js'), 'utf8');
   assert.doesNotThrow(() => new vm.Script(src, { filename: 'code.js' }));
   assert.ok(src.includes('COPILOT_FETCH_IMAGE_RESULT'));
+  assert.ok(src.includes('COPILOT_CAPTURE_SELECTION_SNAPSHOT'));
+  assert.ok(src.includes('COPILOT_GET_DESIGN_TOKENS'));
+  assert.ok(src.includes('COPILOT_REVERT_NODES'));
+  assert.ok(src.includes('COPILOT_RESIZE_WINDOW'));
+  assert.ok(src.includes('COPILOT_SAVE_CHAT'));
   assert.ok(src.includes('runnerFn(_copilotExecFigma)'));
 });
 
@@ -40,6 +45,11 @@ test('ui.html inline scripts parse cleanly and include core features', () => {
 
   assert.ok(html.includes('copilot-collapsed-bar'), 'Missing collapsed agent bridge bar');
   assert.ok(html.includes('copilot-starter-chips'), 'Missing quick-action suggestion rail');
+  assert.ok(html.includes('copilot-vision-btn'), 'Missing Vision toggle button');
+  assert.ok(html.includes('copilot-tokens-btn'), 'Missing Design Tokens toggle button');
+  assert.ok(html.includes('copilot-resize-handle'), 'Missing corner resize handle');
+  assert.ok(html.includes('triggerAutoFixExecution'), 'Missing Auto-Fix execution handler');
+  assert.ok(html.includes('HESAM_MASCOT_POSES'), 'Missing multi-pose mascot state assets');
   assert.ok(html.includes('__fetchImageBase64ForFigma'), 'Missing local/remote image bridge helper');
   assert.ok(html.includes('Product Builder'), 'Missing updated creator role');
 });
@@ -96,6 +106,7 @@ test('repository contains no hardcoded personal paths or unlicensed commercial f
     'llms.txt',
     'bridge/bridge_daemon.py',
     'bridge/install-bridge.sh',
+    'bridge/install-bridge.ps1',
   ];
   for (const rel of filesToScan) {
     const content = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');

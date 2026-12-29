@@ -14,7 +14,10 @@
 - Compact Agent Bridge Mode: Collapses the plugin from 420x680 into a 292x54 status bar with live MCP connection status, Pause/Resume, and 1-click Chat restore while keeping WebSocket bridges active.
 - Unified Live Model Discovery: Dynamically queries installed CLIs (agy models, claude CLI version detection, verified cursor-agent models, ollama list) and hides uninstalled/unauthenticated providers.
 - Local & Remote Image Bridge: Proxies figma.createImageAsync() in both figma_execute and Copilot Chat (plus figma_set_image_fill) through ui.html -> http://127.0.0.1:9444/image with SSRF/path guards and automatic WebP/AVIF/HEIC/BMP/TIFF to PNG/JPEG transcoding.
-- Scrollable Quick-Action Suggestion Rail: 10 bilingual (EN / Persian) designer actions above the input bar (Tidy Workspace, Rename Layers, Auto Layout, Polish Spacing, Dark Mode, Mobile Variant, Make Component, Fix Contrast, Clean Empty Layers, /demo).
+- Auto-Fix Self-Healing Execution: Automatically retries Figma Plugin API runtime errors once with exact error context and provides a 1-click Fix button, plus View Code (</>) and 1-click Revert on artifact cards.
+- Visual Vision Snapshot & Design System Tokens: Toggleable automatic exportAsync screenshot of the selected layer plus live injection of local Variables, Paint Styles, and Text Styles into the prompt.
+- Per-File Chat Persistence & Corner Resize: Saves recent conversation history per Figma file via clientStorage and supports drag-to-resize (340-720 x 460-920px).
+- Scrollable Quick-Action Suggestion Rail: 11 bilingual (EN / Persian) designer actions above the input bar (Tidy Workspace, Rename Layers, Auto Layout, Polish Spacing, Dark Mode, Mobile Variant, Make Component, Connect Prototype, Fix Contrast, Clean Empty Layers, /demo).
 - Inline @skill Workflows & Multi-Image Input: Autocompletes local SKILL.md files via @ and supports up to 5 reference images via +, Cmd+V, or Finder drag-and-drop.
 - Bilingual EN & Persian (RTL): Full English and Persian RTL UI with Light/Dark themes using 100% open-source SIL OFL fonts (Plus Jakarta Sans and Estedad / Vazirmatn).
 
@@ -24,5 +27,5 @@
 
 ## Quick Setup
 1. git clone https://github.com/Hesvm/figma-ai-copilot.git && cd figma-ai-copilot
-2. bash bridge/install-bridge.sh
+2. macOS/Linux: bash bridge/install-bridge.sh | Windows: powershell -ExecutionPolicy Bypass -File bridge\install-bridge.ps1
 3. Figma Desktop -> Plugins -> Development -> Import plugin from manifest... -> manifest.json

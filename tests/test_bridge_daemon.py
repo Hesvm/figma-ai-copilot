@@ -65,6 +65,18 @@ class BridgeDaemonUnitTests(unittest.TestCase):
         self.assertEqual(bd._detect_image_mime(b"RIFF\x00\x00\x00\x00WEBP", "x.webp"), "image/webp")
         self.assertIsNone(bd._detect_image_mime(b"hello plain text", "notes.txt"))
 
+    def test_format_design_tokens_prompt(self):
+        self.assertEqual(bd.format_design_tokens_prompt(None), "")
+        self.assertEqual(bd.format_design_tokens_prompt({}), "")
+        block = bd.format_design_tokens_prompt({
+            "colors": [{"name": "brand/primary", "hex": "#4f46e5"}],
+            "numbers": [{"name": "radius/card", "value": 16}],
+            "textStyles": [{"name": "Heading/H1", "family": "Inter", "style": "Bold", "size": 28}],
+        })
+        self.assertIn("brand/primary=#4f46e5", block)
+        self.assertIn("radius/card=16", block)
+        self.assertIn("Heading/H1 (Inter Bold 28px)", block)
+
 
 class BridgeDaemonHttpTests(unittest.TestCase):
     @classmethod

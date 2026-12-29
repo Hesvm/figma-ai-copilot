@@ -2259,7 +2259,127 @@
       font-size: 10.5px;
       opacity: 0.72;
       margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+
+    .c-artifact-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .c-artifact-btn {
+      border: 1px solid var(--c-border-strong);
+      background: var(--c-surface);
+      color: var(--c-text-muted);
+      border-radius: 7px;
+      padding: 3px 7px;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      transition: background 0.14s, color 0.14s, transform 0.12s;
+      white-space: nowrap;
+    }
+    .c-artifact-btn:hover {
+      background: var(--c-menu-hover);
+      color: var(--c-text);
+    }
+    .c-artifact-btn:active { transform: scale(0.95); }
+    .c-artifact-btn.fix-btn {
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.1);
+      color: #ef4444;
+    }
+    .c-artifact-btn.fix-btn:hover {
+      background: rgba(239, 68, 68, 0.18);
+    }
+    .c-artifact-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    .c-artifact-code-drawer {
+      display: none;
+      margin-top: 6px;
+      border-radius: 10px;
+      background: #14171f;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      direction: ltr;
+      text-align: left;
+    }
+    .c-artifact-code-drawer.open { display: block; }
+    .c-artifact-code-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 9px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 10px;
+      color: #9ca3af;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .c-artifact-code-copy {
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: #e5e7eb;
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 10px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .c-artifact-code-copy:hover { background: rgba(255, 255, 255, 0.16); }
+    .c-artifact-code-pre {
+      margin: 0;
+      padding: 8px 10px;
+      max-height: 170px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      line-height: 1.48;
+      color: #e6edf3;
+      white-space: pre;
+    }
+
+    /* Soft active toggle for Vision / Design Tokens buttons */
+    .ag-icon-btn.toggle-on {
+      background: rgba(99, 102, 241, 0.12);
+      color: #4f46e5;
+    }
+    body.copilot-dark .ag-icon-btn.toggle-on {
+      background: rgba(129, 140, 248, 0.18);
+      color: #a5b4fc;
+    }
+
+    /* Corner Window Resize Handle */
+    .c-resize-handle {
+      position: fixed;
+      right: 2px;
+      bottom: 2px;
+      width: 15px;
+      height: 15px;
+      cursor: nwse-resize;
+      z-index: 4000;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 2px;
+      color: var(--c-text-muted);
+      opacity: 0.34;
+      transition: opacity 0.16s ease;
+      touch-action: none;
+    }
+    .c-resize-handle:hover { opacity: 0.85; }
+    body.copilot-collapsed .c-resize-handle { display: none !important; }
 
     .c-user-attachments-row {
       display: flex;
@@ -2487,10 +2607,18 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 4px;
       padding-top: 2px;
       direction: ltr;
     }
-    .ag-left-actions { display: flex; align-items: center; gap: 4px; }
+    .ag-left-actions {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex: 1;
+      min-width: 0;
+      flex-wrap: nowrap;
+    }
 
     .ag-icon-btn {
       background: var(--c-surface-soft);
@@ -2500,31 +2628,42 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 28px;
-      height: 28px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
+      flex-shrink: 0;
       transition: all 0.15s;
     }
     .ag-icon-btn:hover { background: var(--c-border-strong); color: var(--c-text); }
 
-    .ag-model-selector { position: relative; display: inline-block; }
+    .ag-model-selector { position: relative; display: inline-flex; min-width: 0; flex: 0 1 auto; }
     .ag-model-btn {
       background: transparent;
       border: 1px solid transparent;
       color: var(--c-text-muted);
-      font-size: 11.5px;
+      font-size: 11px;
       font-family: inherit;
       display: flex;
       align-items: center;
-      gap: 5px;
-      padding: 4px 9px;
+      gap: 4px;
+      padding: 4px 6px;
       border-radius: 99px;
       cursor: pointer;
+      white-space: nowrap;
+      max-width: 100%;
+      min-width: 0;
+      overflow: hidden;
       transition: all 0.15s;
     }
     .ag-model-btn:hover { background: var(--c-surface-soft); color: var(--c-text); }
-    .ag-model-name { font-weight: 500; color: var(--c-text); }
-    .ag-model-tier { color: var(--c-text-muted); font-size: 11px; }
+    .ag-model-name {
+      font-weight: 500;
+      color: var(--c-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ag-model-tier { color: var(--c-text-muted); font-size: 10.5px; white-space: nowrap; flex-shrink: 0; }
 
     .ag-dropdown-menu {
       display: none;
@@ -3047,6 +3186,25 @@
               </div>
             </div>
 
+            <!-- Auto Vision Snapshot Toggle -->
+            <button class="ag-icon-btn toggle-on" id="copilot-vision-btn" type="button" title="Visual Vision: Auto-attach selected layer screenshot">
+              <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+
+            <!-- Design System Tokens Context Toggle -->
+            <button class="ag-icon-btn toggle-on" id="copilot-tokens-btn" type="button" title="Design Tokens: Include file variables & styles">
+              <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="13.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"></circle>
+                <circle cx="17.5" cy="10.5" r="1.2" fill="currentColor" stroke="none"></circle>
+                <circle cx="8.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"></circle>
+                <circle cx="6.5" cy="12.5" r="1.2" fill="currentColor" stroke="none"></circle>
+                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.7 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9z"></path>
+              </svg>
+            </button>
+
             <!-- Model Selector Dropdown -->
             <div class="ag-model-selector">
               <button class="ag-model-btn" id="ag-model-trigger" type="button">
@@ -3221,6 +3379,14 @@
           <button type="button" class="c-onboard-btn primary" id="c-onboard-next">Next →</button>
         </div>
       </div>
+    </div>
+
+    <!-- Corner Resize Handle -->
+    <div class="c-resize-handle" id="copilot-resize-handle" title="Drag to resize window">
+      <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <line x1="11" y1="5" x2="5" y2="11"></line>
+        <line x1="11" y1="9" x2="9" y2="11"></line>
+      </svg>
     </div>
 
   </div>
@@ -4640,6 +4806,21 @@
     // Height grows freely with content. If the plugin extends past Figma's
     // visible UI, the user drags the plugin window to reveal what's clipped.
     var EXPANDED_SIZE = { width: 420, height: 680 };
+    try {
+      var savedSz = JSON.parse(localStorage.getItem('copilot_window_size_v1') || 'null');
+      if (savedSz && typeof savedSz.width === 'number' && typeof savedSz.height === 'number') {
+        EXPANDED_SIZE.width = Math.max(340, Math.min(720, Math.round(savedSz.width)));
+        EXPANDED_SIZE.height = Math.max(460, Math.min(920, Math.round(savedSz.height)));
+      }
+    } catch (_szErr) {}
+    window.__setExpandedSize = function(w, h) {
+      EXPANDED_SIZE.width = Math.max(340, Math.min(720, Math.round(w || 420)));
+      EXPANDED_SIZE.height = Math.max(460, Math.min(920, Math.round(h || 680)));
+      try { localStorage.setItem('copilot_window_size_v1', JSON.stringify(EXPANDED_SIZE)); } catch (_e) {}
+    };
+    window.__getExpandedSize = function() {
+      return { width: EXPANDED_SIZE.width, height: EXPANDED_SIZE.height };
+    };
     var COLLAPSED_SIZE = { width: 292, height: 54 };
     var PLUGIN_WIDTH = 240;
 
@@ -5744,7 +5925,117 @@
   var contextStrip = document.getElementById('copilot-context-strip');
   var skillsBar = document.getElementById('copilot-skills-bar');
   var skillBtn = document.getElementById('copilot-skill-btn');
+  var visionBtn = document.getElementById('copilot-vision-btn');
+  var tokensBtn = document.getElementById('copilot-tokens-btn');
+  var resizeHandle = document.getElementById('copilot-resize-handle');
   var skillsMenu = document.getElementById('ag-skills-menu');
+
+  var visionEnabled = true;
+  var tokensEnabled = true;
+  try {
+    if (localStorage.getItem('copilot_vision_v1') === '0') visionEnabled = false;
+    if (localStorage.getItem('copilot_tokens_v1') === '0') tokensEnabled = false;
+  } catch (_te) {}
+
+  function syncContextToggleUI() {
+    var isFa = currentLang === 'fa';
+    if (visionBtn) {
+      visionBtn.classList.toggle('toggle-on', visionEnabled);
+      visionBtn.title = isFa
+        ? (visionEnabled ? 'دید بصری روشن: اسکرین‌شات لایه انتخاب‌شده خودکار ارسال می‌شود' : 'دید بصری خاموش (کلیک برای روشن کردن)')
+        : (visionEnabled ? 'Vision ON: Auto-attaches selected layer screenshot' : 'Vision OFF (click to enable)');
+    }
+    if (tokensBtn) {
+      tokensBtn.classList.toggle('toggle-on', tokensEnabled);
+      tokensBtn.title = isFa
+        ? (tokensEnabled ? 'توکن‌های دیزاین‌سیستم روشن: رنگ‌ها و فونت‌های فایل ارسال می‌شود' : 'توکن‌های دیزاین‌سیستم خاموش (کلیک برای روشن کردن)')
+        : (tokensEnabled ? 'Design Tokens ON: Includes file variables & styles' : 'Design Tokens OFF (click to enable)');
+    }
+  }
+  if (visionBtn) {
+    visionBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      visionEnabled = !visionEnabled;
+      try { localStorage.setItem('copilot_vision_v1', visionEnabled ? '1' : '0'); } catch (_e) {}
+      syncContextToggleUI();
+    });
+  }
+  if (tokensBtn) {
+    tokensBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      tokensEnabled = !tokensEnabled;
+      try { localStorage.setItem('copilot_tokens_v1', tokensEnabled ? '1' : '0'); } catch (_e) {}
+      syncContextToggleUI();
+    });
+  }
+
+  // Async request helpers to code.js (Vision Snapshot, Design Tokens, Revert Nodes)
+  var _copilotRpcSeq = 0;
+  var _copilotRpcPending = {};
+  function requestPluginAsync(msgType, payload, timeoutMs) {
+    return new Promise(function(resolve) {
+      var reqId = 'rpc_' + (++_copilotRpcSeq) + '_' + Date.now();
+      var timer = setTimeout(function() {
+        delete _copilotRpcPending[reqId];
+        resolve({ success: false, error: 'timeout' });
+      }, timeoutMs || 4000);
+      _copilotRpcPending[reqId] = { resolve: resolve, timer: timer };
+      var body = Object.assign({ type: msgType, requestId: reqId }, payload || {});
+      try {
+        parent.postMessage({ pluginMessage: body }, '*');
+      } catch (_e) {
+        clearTimeout(timer);
+        delete _copilotRpcPending[reqId];
+        resolve({ success: false, error: 'postMessage failed' });
+      }
+    });
+  }
+
+  // Per-file Chat History Persistence
+  var chatHistory = [];
+  function persistChatHistory() {
+    var trimmed = chatHistory.slice(-20);
+    try { localStorage.setItem('copilot_chat_local_v1', JSON.stringify(trimmed)); } catch (_e) {}
+    try { parent.postMessage({ pluginMessage: { type: 'COPILOT_SAVE_CHAT', messages: trimmed } }, '*'); } catch (_e) {}
+  }
+
+  // Corner Window Resize Drag
+  if (resizeHandle) {
+    var _rsActive = false, _rsStartX = 0, _rsStartY = 0, _rsStartW = 420, _rsStartH = 680, _rsRaf = 0, _rsLastW = 420, _rsLastH = 680;
+    resizeHandle.addEventListener('pointerdown', function(e) {
+      if (window.__copilotCollapsed) return;
+      e.preventDefault();
+      _rsActive = true;
+      _rsStartX = e.clientX;
+      _rsStartY = e.clientY;
+      _rsStartW = window.innerWidth || (window.__getExpandedSize ? window.__getExpandedSize().width : 420);
+      _rsStartH = window.innerHeight || (window.__getExpandedSize ? window.__getExpandedSize().height : 680);
+      _rsLastW = _rsStartW;
+      _rsLastH = _rsStartH;
+      if (resizeHandle.setPointerCapture) {
+        try { resizeHandle.setPointerCapture(e.pointerId); } catch (_ce) {}
+      }
+    });
+    window.addEventListener('pointermove', function(e) {
+      if (!_rsActive) return;
+      _rsLastW = Math.max(340, Math.min(720, Math.round(_rsStartW + (e.clientX - _rsStartX))));
+      _rsLastH = Math.max(460, Math.min(920, Math.round(_rsStartH + (e.clientY - _rsStartY))));
+      if (!_rsRaf) {
+        _rsRaf = requestAnimationFrame(function() {
+          _rsRaf = 0;
+          parent.postMessage({ pluginMessage: { type: 'COPILOT_RESIZE_WINDOW', width: _rsLastW, height: _rsLastH, persist: false } }, '*');
+        });
+      }
+    });
+    window.addEventListener('pointerup', function() {
+      if (!_rsActive) return;
+      _rsActive = false;
+      if (typeof window.__setExpandedSize === 'function') {
+        window.__setExpandedSize(_rsLastW, _rsLastH);
+      }
+      parent.postMessage({ pluginMessage: { type: 'COPILOT_RESIZE_WINDOW', width: _rsLastW, height: _rsLastH, persist: true } }, '*');
+    });
+  }
   var skillSearch = document.getElementById('ag-skill-search');
   var skillListEl = document.getElementById('ag-skill-list');
 
@@ -5895,6 +6186,7 @@
       { label: '🌙 نسخه دارک‌مود', prompt: 'از فریم انتخاب‌شده یک کپی کنارش بساز و نسخه دارک‌مود حرفه‌ای با کنتراست خوانا براش طراحی کن' },
       { label: '📱 نسخه موبایل', prompt: 'از فریم انتخاب‌شده یک نسخه ریسپانسیو موبایل با عرض 390px کنارش بساز' },
       { label: '🧩 تبدیل به کامپوننت', prompt: 'المان انتخاب‌شده رو با ساختار لایه‌های تمیز و Auto Layout تبدیل به یک Component قابل استفاده مجدد کن' },
+      { label: '🔗 اتصال پروتوتایپ', prompt: 'دکمه‌ها و کارت‌های قابل کلیک داخل اسکرین‌های انتخاب‌شده رو با Smart Animate به اسکرین بعدی وصل کن و پروتوتایپ تعاملی بساز' },
       { label: '♿ بررسی کنتراست', prompt: 'کنتراست متن‌ها (WCAG AA) و اندازه دکمه‌های فریم انتخاب‌شده رو بررسی کن و موارد ضعیف رو اصلاح کن' },
       { label: '🗑️ پاکسازی لایه‌های خالی', prompt: 'فریم‌های خالی و لایه‌های مخفی اضافه داخل صفحه یا فریم انتخاب‌شده رو پیدا و پاکسازی کن' },
       { label: '▶ نمایش دمو', prompt: '/demo' }
@@ -5906,6 +6198,7 @@
       { label: '🌙 Dark Mode', prompt: 'Duplicate the selected frame next to it and convert the copy into a cohesive, high-contrast dark mode variant' },
       { label: '📱 Mobile Variant', prompt: 'Create a responsive 390px mobile layout variant next to the selected frame' },
       { label: '🧩 Make Component', prompt: 'Convert the selected element into a clean, reusable Component with Auto Layout and tidy layer names' },
+      { label: '🔗 Connect Prototype', prompt: 'Wire interactive Smart Animate prototype transitions (setReactionsAsync) between buttons and screens in the selected frames' },
       { label: '♿ Fix Contrast', prompt: 'Audit WCAG AA text contrast and touch target sizes on the selected frame and fix any weak areas' },
       { label: '🗑️ Clean Empty Layers', prompt: 'Remove empty frames and unused hidden clutter layers inside the selected frame or page' },
       { label: '▶ Demo (/demo)', prompt: '/demo' }
@@ -6180,6 +6473,7 @@
     if (attachBtn) attachBtn.title = dict.attachImg;
     if (cursorBtn) cursorBtn.title = dict.pickCursor;
     if (skillBtn) skillBtn.title = dict.mentionSkill;
+    syncContextToggleUI();
     if (sendBtn) sendBtn.title = dict.send;
     if (newChatBtn) newChatBtn.title = dict.newChat;
     if (collapseBtn) collapseBtn.title = dict.collapseBtn;
@@ -6495,6 +6789,8 @@
     fetch(BRIDGE_URL + '/reset', { method: 'POST' }).catch(function() {});
     setBusyState(false);
     if (titlePill) titlePill.textContent = I18N[currentLang].ready;
+    chatHistory = [];
+    persistChatHistory();
     messagesEl.innerHTML = '<div class="c-msg c-msg-ai"><div class="c-ai-bubble"><div class="c-ai-text">' +
       escapeHtml(I18N[currentLang].newChatStarted) + '</div></div></div>';
     renderStarterChips();
@@ -7309,8 +7605,25 @@
     var card = document.createElement('div');
     card.className = 'c-artifact-card';
     card.style.display = 'none';
-    card.innerHTML = '<div class="c-artifact-thumb">✦</div><div class="c-artifact-info"><div class="c-artifact-title"></div><div class="c-artifact-sub"></div></div>';
+    card.innerHTML = '<div class="c-artifact-thumb">✦</div><div class="c-artifact-info"><div class="c-artifact-title"></div><div class="c-artifact-sub"></div></div><div class="c-artifact-actions"></div>';
     div.appendChild(card);
+
+    var codeDrawer = document.createElement('div');
+    codeDrawer.className = 'c-artifact-code-drawer';
+    codeDrawer.innerHTML = '<div class="c-artifact-code-bar"><span>Figma Plugin JS</span><button type="button" class="c-artifact-code-copy">Copy</button></div><pre class="c-artifact-code-pre"></pre>';
+    div.appendChild(codeDrawer);
+
+    var copyCodeBtn = codeDrawer.querySelector('.c-artifact-code-copy');
+    var codePre = codeDrawer.querySelector('.c-artifact-code-pre');
+    if (copyCodeBtn) {
+      copyCodeBtn.addEventListener('click', function() {
+        var txt = codePre ? codePre.textContent : '';
+        if (!txt) return;
+        try { navigator.clipboard.writeText(txt); } catch (_ce) {}
+        copyCodeBtn.textContent = currentLang === 'fa' ? 'کپی شد ✓' : 'Copied ✓';
+        setTimeout(function() { copyCodeBtn.textContent = currentLang === 'fa' ? 'کپی' : 'Copy'; }, 1400);
+      });
+    }
 
     var timeEl = document.createElement('div');
     timeEl.className = 'c-msg-time';
@@ -7320,7 +7633,7 @@
     messagesEl.appendChild(timeEl);
     messagesEl.scrollTop = messagesEl.scrollHeight;
 
-    return {
+    var bubbleObj = {
       wrap: div,
       bubbleBox: bubble,
       body: body,
@@ -7328,9 +7641,63 @@
       cardTitle: card.querySelector('.c-artifact-title'),
       cardSub: card.querySelector('.c-artifact-sub'),
       cardThumb: card.querySelector('.c-artifact-thumb'),
+      cardActions: card.querySelector('.c-artifact-actions'),
+      codeDrawer: codeDrawer,
+      codePre: codePre,
       activityWrap: activityWrap,
       activityTitleEl: activityHeader.querySelector('.c-activity-title'),
       activityList: activityList,
+      setArtifactActions: function(opts) {
+        opts = opts || {};
+        if (!this.cardActions) return;
+        this.cardActions.innerHTML = '';
+        var isFa = currentLang === 'fa';
+        if (opts.code) {
+          if (this.codePre) this.codePre.textContent = opts.code;
+          var codeBtn = document.createElement('button');
+          codeBtn.type = 'button';
+          codeBtn.className = 'c-artifact-btn';
+          codeBtn.textContent = '</>';
+          codeBtn.title = isFa ? 'مشاهده کد اجراشده' : 'View executed code';
+          codeBtn.addEventListener('click', function(ev) {
+            ev.stopPropagation();
+            codeDrawer.classList.toggle('open');
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+          });
+          this.cardActions.appendChild(codeBtn);
+        }
+        if (Array.isArray(opts.createdNodeIds) && opts.createdNodeIds.length > 0) {
+          var revBtn = document.createElement('button');
+          revBtn.type = 'button';
+          revBtn.className = 'c-artifact-btn';
+          revBtn.textContent = isFa ? '↩ برگشت' : '↩ Revert';
+          revBtn.title = isFa ? 'حذف لایه‌های ایجادشده در این مرحله' : 'Remove nodes created in this step';
+          revBtn.addEventListener('click', function(ev) {
+            ev.stopPropagation();
+            revBtn.disabled = true;
+            requestPluginAsync('COPILOT_REVERT_NODES', { nodeIds: opts.createdNodeIds }, 4000).then(function(res) {
+              if (res && res.success) {
+                revBtn.textContent = isFa ? 'حذف شد ✓' : 'Reverted ✓';
+              } else {
+                revBtn.disabled = false;
+              }
+            });
+          });
+          this.cardActions.appendChild(revBtn);
+        }
+        if (opts.onFix) {
+          var fixBtn = document.createElement('button');
+          fixBtn.type = 'button';
+          fixBtn.className = 'c-artifact-btn fix-btn';
+          fixBtn.textContent = isFa ? '✨ اصلاح خودکار' : '✨ Fix';
+          fixBtn.addEventListener('click', function(ev) {
+            ev.stopPropagation();
+            fixBtn.disabled = true;
+            opts.onFix();
+          });
+          this.cardActions.appendChild(fixBtn);
+        }
+      },
       renderSteps: function(steps, isWorking, workingLabel) {
         activityWrap.classList.toggle('is-working', !!isWorking);
         if (!steps || !steps.length) {
@@ -7380,9 +7747,11 @@
         activityList.innerHTML = html;
       }
     };
+    return bubbleObj;
   }
 
-  function pollJob(jobId, bubble, modelLabel, targetName) {
+  function pollJob(jobId, bubble, modelLabel, targetName, metaOpts) {
+    metaOpts = metaOpts || {};
     if (activePollTimer) clearInterval(activePollTimer);
     var startMs = Date.now();
     var lastStepsCount = -1;
@@ -7487,17 +7856,23 @@
             bubble.activityTitleEl.textContent = (currentLang === 'fa' ? 'انجام شد در ' : 'Completed in ') + (job.duration || sec) + (currentLang === 'fa' ? ' ثانیه' : 's');
           }
           bubble.bubbleBox.style.display = 'block';
-          bubble.body.innerHTML = formatInlineMarkdown(job.reply || (I18N[currentLang].doneResult || 'Done'));
+          var finalReplyText = job.reply || (I18N[currentLang].doneResult || 'Done');
+          bubble.body.innerHTML = formatInlineMarkdown(finalReplyText);
           if (job.code && job.code.trim().length > 0) {
             bubble.card.style.display = 'flex';
             bubble.card.className = 'c-artifact-card';
             bubble.cardTitle.textContent = targetName || 'Figma Canvas';
             bubble.cardSub.textContent = I18N[currentLang].applying || 'Applying changes to canvas...';
+            bubble.setArtifactActions({ code: job.code });
             pendingJobBubbles[jobId] = {
               bubble: bubble,
               modelLabel: modelLabel,
               duration: job.duration || sec,
-              targetName: targetName
+              targetName: targetName,
+              code: job.code,
+              replyText: finalReplyText,
+              originalPrompt: metaOpts.originalPrompt || '',
+              autoFixAttempt: metaOpts.autoFixAttempt || 0
             };
             parent.postMessage({
               pluginMessage: {
@@ -7506,6 +7881,13 @@
                 code: job.code
               }
             }, '*');
+          } else {
+            chatHistory.push({
+              role: 'ai',
+              text: finalReplyText,
+              time: formatNowTime()
+            });
+            persistChatHistory();
           }
           messagesEl.scrollTop = messagesEl.scrollHeight;
         })
@@ -7648,71 +8030,64 @@
     setBusyState(false);
   }
 
-  function submitPrompt() {
-    if (isBusy) return;
-    setMascotTyping(false);
-    var text = copilotInput.value.trim();
-    if (!text && !attachedImages.length) return;
-
-    if (text === '/demo') {
-      copilotInput.value = '';
-      copilotInput.style.height = 'auto';
-      runDemoShowcase();
-      return;
+  function dispatchPromptJob(promptText, imagesPayload, skillsToSend, bubble, modelLabel, targetName, metaOpts) {
+    metaOpts = metaOpts || {};
+    var contextPromises = [];
+    if (visionEnabled && currentSelection && !metaOpts.skipAutoVision && imagesPayload.length < 5) {
+      contextPromises.push(requestPluginAsync('COPILOT_CAPTURE_SELECTION_SNAPSHOT', {}, 3500).then(function(res) {
+        if (res && res.success && res.base64) {
+          return { kind: 'snapshot', data: { base64: res.base64, mime: res.mime || 'image/jpeg', name: res.name || 'selection.jpg' } };
+        }
+        return null;
+      }));
+    }
+    if (tokensEnabled && !metaOpts.skipAutoTokens) {
+      contextPromises.push(requestPluginAsync('COPILOT_GET_DESIGN_TOKENS', {}, 2500).then(function(res) {
+        if (res && res.success && res.tokens) {
+          return { kind: 'tokens', data: res.tokens };
+        }
+        return null;
+      }));
     }
 
-    var sentImgs = attachedImages.map(function(it) { return it.dataUrl; });
-    var skillsToSend = [];
-    var mentionMatches = text.match(/@([a-zA-Z0-9._-]+)/g) || [];
-    mentionMatches.forEach(function(tok) {
-      var sid = tok.slice(1);
-      if (!skillsToSend.some(function(x) { return x.id === sid; })) {
-        var found = allInstalledSkills.find(function(s) { return s.id === sid || s.name === sid; });
-        skillsToSend.push(found ? found : { id: sid });
-      }
-    });
-    appendUserMessage(text || '', sentImgs, currentSelection);
-    if (titlePill && text) {
-      titlePill.textContent = text.length > 26 ? text.slice(0, 26) + '...' : text;
-    }
+    Promise.all(contextPromises).then(function(ctxResults) {
+      var finalImages = imagesPayload.slice();
+      var designTokens = null;
+      ctxResults.forEach(function(item) {
+        if (!item) return;
+        if (item.kind === 'snapshot' && finalImages.length < 5) {
+          finalImages.push(item.data);
+        } else if (item.kind === 'tokens') {
+          designTokens = item.data;
+        }
+      });
 
-    copilotInput.value = '';
-    copilotInput.style.height = 'auto';
-    var imgToSend = attachedImages[0] ? attachedImages[0].base64 : null;
-    var mimeToSend = attachedImages[0] ? attachedImages[0].mime : null;
-    var imagesPayload = attachedImages.map(function(it) {
-      return { base64: it.base64, mime: it.mime, name: it.name };
-    });
-    clearAttachedImages();
+      var firstImg = finalImages[0] ? finalImages[0].base64 : null;
+      var firstMime = finalImages[0] ? finalImages[0].mime : null;
 
-    var modelLabel = currentDisplayName + (currentEffort ? ' ' + currentEffort : '');
-    var targetName = currentSelection ? currentSelection.name : (currentLang === 'fa' ? 'بوم فیگما' : 'Figma Canvas');
-    var bubble = appendAiMessage('', (currentLang === 'fa' ? 'در حال کار روی ' + targetName + ' · 0 ثانیه' : 'Working on ' + targetName + ' · 0s'));
-    bubble.renderSteps([{ verb: currentLang === 'fa' ? 'در حال ارسال' : 'Sending', icon: 'analyze', target: modelLabel }], true, currentLang === 'fa' ? 'در حال انجام' : 'Working');
-    bubble.waiting = true;
-    setBusyState(true, null, bubble);
-
-    fetch(BRIDGE_URL + '/prompt', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        prompt: text,
-        selection: currentSelection,
-        image: imgToSend,
-        imageMime: mimeToSend,
-        images: imagesPayload,
-        skills: skillsToSend,
-        model: activeModel,
-        provider: activeProvider,
-        customCommand: customProviderCmd,
-        timestamp: Date.now()
-      })
+      return fetch(BRIDGE_URL + '/prompt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: promptText,
+          selection: currentSelection,
+          image: firstImg,
+          imageMime: firstMime,
+          images: finalImages,
+          skills: skillsToSend || [],
+          designTokens: designTokens,
+          model: activeModel,
+          provider: activeProvider,
+          customCommand: customProviderCmd,
+          timestamp: Date.now()
+        })
+      });
     })
     .then(function(r) { return r.json(); })
     .then(function(res) {
       if (res && res.job_id) {
         activeJobId = res.job_id;
-        pollJob(res.job_id, bubble, modelLabel, targetName);
+        pollJob(res.job_id, bubble, modelLabel, targetName, metaOpts);
       } else {
         bubble.waiting = false;
         setBusyState(false);
@@ -7741,6 +8116,86 @@
       bubble.cardTitle.textContent = currentLang === 'fa' ? 'عدم اتصال به پورت ۹۴۴۴' : 'Port 9444 unreachable';
       bubble.cardSub.textContent = err && err.message ? err.message : 'Check bridge daemon';
       messagesEl.scrollTop = messagesEl.scrollHeight;
+    });
+  }
+
+  function triggerAutoFixExecution(failedEntry, errorText) {
+    if (isBusy) return;
+    var isFa = currentLang === 'fa';
+    var nextAttempt = (failedEntry.autoFixAttempt || 0) + 1;
+    var fixBubble = appendAiMessage('', isFa ? 'در حال اصلاح خودکار خطای فیگما...' : 'Auto-fixing Figma execution error...');
+    fixBubble.renderSteps([{ verb: isFa ? 'اصلاح خطا' : 'Fixing', icon: 'code', target: failedEntry.targetName || 'Figma script' }], true, isFa ? 'در حال اصلاح' : 'Auto-fixing');
+    fixBubble.waiting = true;
+    setBusyState(true, null, fixBubble);
+
+    var repairPrompt =
+      'The previous Figma Plugin API script threw this runtime error:\n' +
+      'ERROR: ' + errorText + '\n\n' +
+      'ORIGINAL USER REQUEST:\n' + (failedEntry.originalPrompt || '(see failed script below)') + '\n\n' +
+      'FAILED SCRIPT:\n```javascript\n' + (failedEntry.code || '') + '\n```\n\n' +
+      'Fix the bug cleanly (respect Figma dynamic-page async APIs, loadFontAsync before setting characters, avoid invalid property assignments) and return ONLY a short explanation plus the corrected ```javascript code block.';
+
+    dispatchPromptJob(repairPrompt, [], [], fixBubble, failedEntry.modelLabel, failedEntry.targetName, {
+      originalPrompt: failedEntry.originalPrompt || '',
+      autoFixAttempt: nextAttempt,
+      skipAutoVision: true
+    });
+  }
+
+  function submitPrompt() {
+    if (isBusy) return;
+    setMascotTyping(false);
+    var text = copilotInput.value.trim();
+    if (!text && !attachedImages.length) return;
+
+    if (text === '/demo') {
+      copilotInput.value = '';
+      copilotInput.style.height = 'auto';
+      runDemoShowcase();
+      return;
+    }
+
+    var sentImgs = attachedImages.map(function(it) { return it.dataUrl; });
+    var skillsToSend = [];
+    var mentionMatches = text.match(/@([a-zA-Z0-9._-]+)/g) || [];
+    mentionMatches.forEach(function(tok) {
+      var sid = tok.slice(1);
+      if (!skillsToSend.some(function(x) { return x.id === sid; })) {
+        var found = allInstalledSkills.find(function(s) { return s.id === sid || s.name === sid; });
+        skillsToSend.push(found ? found : { id: sid });
+      }
+    });
+    appendUserMessage(text || '', sentImgs, currentSelection);
+    chatHistory.push({
+      role: 'user',
+      text: text || '',
+      selName: currentSelection ? currentSelection.name : '',
+      selType: currentSelection ? currentSelection.type : '',
+      selCount: currentSelection ? currentSelection.count : 0,
+      time: formatNowTime()
+    });
+    persistChatHistory();
+    if (titlePill && text) {
+      titlePill.textContent = text.length > 26 ? text.slice(0, 26) + '...' : text;
+    }
+
+    copilotInput.value = '';
+    copilotInput.style.height = 'auto';
+    var imagesPayload = attachedImages.map(function(it) {
+      return { base64: it.base64, mime: it.mime, name: it.name };
+    });
+    clearAttachedImages();
+
+    var modelLabel = currentDisplayName + (currentEffort ? ' ' + currentEffort : '');
+    var targetName = currentSelection ? currentSelection.name : (currentLang === 'fa' ? 'بوم فیگما' : 'Figma Canvas');
+    var bubble = appendAiMessage('', (currentLang === 'fa' ? 'در حال کار روی ' + targetName + ' · 0 ثانیه' : 'Working on ' + targetName + ' · 0s'));
+    bubble.renderSteps([{ verb: currentLang === 'fa' ? 'در حال ارسال' : 'Sending', icon: 'analyze', target: modelLabel }], true, currentLang === 'fa' ? 'در حال انجام' : 'Working');
+    bubble.waiting = true;
+    setBusyState(true, null, bubble);
+
+    dispatchPromptJob(text, imagesPayload, skillsToSend, bubble, modelLabel, targetName, {
+      originalPrompt: text,
+      autoFixAttempt: 0
     });
   }
 
@@ -7784,6 +8239,48 @@
       }
     }
 
+    if (msg.type === 'COPILOT_SNAPSHOT_RESULT' || msg.type === 'COPILOT_DESIGN_TOKENS_RESULT' || msg.type === 'COPILOT_REVERT_RESULT') {
+      var pendingRpc = _copilotRpcPending[msg.requestId];
+      if (pendingRpc) {
+        delete _copilotRpcPending[msg.requestId];
+        clearTimeout(pendingRpc.timer);
+        pendingRpc.resolve(msg);
+      }
+      return;
+    }
+
+    if (msg.type === 'COPILOT_CHAT_LOADED') {
+      if (msg.windowSize && typeof window.__setExpandedSize === 'function') {
+        window.__setExpandedSize(msg.windowSize.width, msg.windowSize.height);
+        if (!window.__copilotCollapsed) {
+          parent.postMessage({ pluginMessage: { type: 'COPILOT_RESIZE_WINDOW', width: msg.windowSize.width, height: msg.windowSize.height, persist: false } }, '*');
+        }
+      }
+      var qsStr = (window.location && window.location.search) ? window.location.search : '';
+      if (qsStr.indexOf('demo=1') === -1 && qsStr.indexOf('showcase=') === -1 && Array.isArray(msg.messages) && msg.messages.length > 0 && chatHistory.length === 0) {
+        chatHistory = msg.messages.slice(-20);
+        messagesEl.innerHTML = '';
+        chatHistory.forEach(function(item) {
+          if (item.role === 'user') {
+            var selStub = item.selName ? { name: item.selName, type: item.selType || 'FRAME', count: item.selCount || 1 } : null;
+            appendUserMessage(item.text || '', [], selStub);
+          } else {
+            var restored = appendAiMessage(item.text || '');
+            if (item.cardTitle) {
+              restored.card.style.display = 'flex';
+              restored.card.className = 'c-artifact-card ' + (item.cardStatus === 'error' ? 'error' : 'done');
+              restored.cardThumb.textContent = item.cardStatus === 'error' ? '!' : '✓';
+              restored.cardTitle.textContent = item.cardTitle;
+              restored.cardSub.textContent = item.cardSub || '';
+              if (item.code) restored.setArtifactActions({ code: item.code });
+            }
+          }
+        });
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+      return;
+    }
+
     if (msg.type === 'COPILOT_EXEC_RESULT') {
       var entry = pendingJobBubbles[msg.jobId];
       if (entry && entry.bubble) {
@@ -7791,14 +8288,48 @@
         if (msg.success) {
           b.card.className = 'c-artifact-card done';
           b.cardThumb.textContent = '✓';
-          b.cardTitle.textContent = msg.result || entry.targetName || (I18N[currentLang].doneResult || 'Done');
-          b.cardSub.textContent = entry.modelLabel + ' · ' + entry.duration + 's';
+          var doneTitle = msg.result || entry.targetName || (I18N[currentLang].doneResult || 'Done');
+          var doneSub = entry.modelLabel + ' · ' + entry.duration + 's';
+          b.cardTitle.textContent = doneTitle;
+          b.cardSub.textContent = doneSub;
+          b.setArtifactActions({ code: entry.code, createdNodeIds: msg.createdNodeIds || [] });
+          chatHistory.push({
+            role: 'ai',
+            text: entry.replyText || '',
+            cardTitle: doneTitle,
+            cardSub: doneSub,
+            cardStatus: 'done',
+            code: entry.code || '',
+            time: formatNowTime()
+          });
+          persistChatHistory();
           pulseMascotDone();
         } else {
+          var errMsg = msg.error || 'Error';
           b.card.className = 'c-artifact-card error';
           b.cardThumb.textContent = '!';
           b.cardTitle.textContent = I18N[currentLang].errorResult || 'Figma Execution Error';
-          b.cardSub.textContent = msg.error || 'Error';
+          b.cardSub.textContent = errMsg;
+          b.setArtifactActions({
+            code: entry.code,
+            onFix: function() { triggerAutoFixExecution(entry, errMsg); }
+          });
+          chatHistory.push({
+            role: 'ai',
+            text: entry.replyText || '',
+            cardTitle: I18N[currentLang].errorResult || 'Figma Execution Error',
+            cardSub: errMsg,
+            cardStatus: 'error',
+            code: entry.code || '',
+            time: formatNowTime()
+          });
+          persistChatHistory();
+          // Automatic 1-shot self-heal retry on first execution error
+          if ((entry.autoFixAttempt || 0) < 1 && entry.code) {
+            setTimeout(function() {
+              triggerAutoFixExecution(entry, errMsg);
+            }, 350);
+          }
         }
         delete pendingJobBubbles[msg.jobId];
         messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -7806,7 +8337,9 @@
     }
   });
 
+  syncContextToggleUI();
   parent.postMessage({ pluginMessage: { type: 'COPILOT_GET_SELECTION' } }, '*');
+  parent.postMessage({ pluginMessage: { type: 'COPILOT_LOAD_CHAT' } }, '*');
 
   function runCleanShowcase(lang) {
     applyLanguage(lang === 'fa' ? 'fa' : 'en');
