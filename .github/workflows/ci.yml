@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Test Bridge & Figma Plugin
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Syntax check Python bridge
+        run: python3 -m py_compile bridge/bridge_daemon.py
+
+      - name: Run Python bridge unit & HTTP security tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Syntax check Figma plugin code
+        run: node --check code.js
+
+      - name: Run Node plugin integrity & sandbox tests
+        run: node --test tests/test_plugin_integrity.mjs
+
+      - name: Shellcheck install script syntax
+        run: bash -n bridge/install-bridge.sh
