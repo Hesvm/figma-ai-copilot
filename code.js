@@ -555,10 +555,9 @@ figma.ui.onmessage = async (msg) => {
     try {
       console.log('🌉 [Desktop Bridge] Executing code, length:', msg.code.length);
 
-      // Use eval with async IIFE wrapper instead of AsyncFunction constructor
-      // AsyncFunction is restricted in Figma's plugin sandbox, but eval works
-      // Pass _copilotExecFigma so figma.createImageAsync works with local paths & any remote URL.
-      var wrappedCode = "(async function(figma) {\n" + msg.code + "\n})(_copilotExecFigma)";
+      // Use eval with async function expression (NOT invoked inside eval) so `eval` doesn't depend
+      // on local scope visibility in Figma's sandbox; invoke the returned function with _copilotExecFigma.
+      var wrappedCode = "(async function(figma) {\n" + msg.code + "\n})";
 
       console.log('🌉 [Desktop Bridge] Wrapped code for eval');
 
@@ -570,10 +569,9 @@ figma.ui.onmessage = async (msg) => {
         }, timeoutMs);
       });
 
-      var codePromise;
+      var runnerFn;
       try {
-        // eval returns the Promise from the async IIFE
-        codePromise = eval(wrappedCode);
+        runnerFn = eval(wrappedCode);
       } catch (syntaxError) {
         // Log the actual syntax error message
         var syntaxErrorMsg = syntaxError && syntaxError.message ? syntaxError.message : String(syntaxError);
@@ -588,7 +586,7 @@ figma.ui.onmessage = async (msg) => {
       }
 
       var result = await Promise.race([
-        codePromise,
+        runnerFn(_copilotExecFigma),
         timeoutPromise
       ]);
 
