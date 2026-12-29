@@ -2381,6 +2381,79 @@
     .c-resize-handle:hover { opacity: 0.85; }
     body.copilot-collapsed .c-resize-handle { display: none !important; }
 
+    /* Instant Floating Custom Tooltip (viewport-clamped, RTL-aware) */
+    .c-tooltip {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 99999;
+      pointer-events: none;
+      max-width: 232px;
+      padding: 6px 9px;
+      border-radius: 9px;
+      background: #18181b;
+      color: #f9fafb;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.12);
+      font-size: 11px;
+      line-height: 1.4;
+      opacity: 0;
+      transform: translateY(4px) scale(0.97);
+      transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      visibility: hidden;
+    }
+    .c-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      visibility: visible;
+    }
+    body.copilot-dark .c-tooltip {
+      background: #2c2c31;
+      color: #f3f4f6;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .c-tooltip::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: var(--tip-arrow-x, 50%);
+      width: 8px;
+      height: 8px;
+      background: inherit;
+      border-right: inherit;
+      border-bottom: inherit;
+      transform: translateX(-50%) rotate(45deg);
+    }
+    .c-tooltip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-weight: 600;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .c-tooltip-badge {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #d4d4d8;
+      letter-spacing: 0.2px;
+    }
+    .c-tooltip-badge.on {
+      background: rgba(16, 185, 129, 0.24);
+      color: #6ee7b7;
+    }
+    .c-tooltip-sub {
+      margin-top: 2px;
+      font-size: 10px;
+      font-weight: 400;
+      color: #a1a1aa;
+      line-height: 1.45;
+    }
+
     .c-user-attachments-row {
       display: flex;
       flex-wrap: wrap;
@@ -3379,6 +3452,15 @@
           <button type="button" class="c-onboard-btn primary" id="c-onboard-next">Next →</button>
         </div>
       </div>
+    </div>
+
+    <!-- Instant Floating Tooltip -->
+    <div class="c-tooltip" id="c-floating-tooltip" role="tooltip" aria-hidden="true">
+      <div class="c-tooltip-head">
+        <span id="c-tip-title"></span>
+        <span class="c-tooltip-badge" id="c-tip-badge" style="display:none;"></span>
+      </div>
+      <div class="c-tooltip-sub" id="c-tip-sub"></div>
     </div>
 
     <!-- Corner Resize Handle -->
@@ -5937,19 +6019,124 @@
     if (localStorage.getItem('copilot_tokens_v1') === '0') tokensEnabled = false;
   } catch (_te) {}
 
-  function syncContextToggleUI() {
+  var floatingTip = document.getElementById('c-floating-tooltip');
+  var tipTitleEl = document.getElementById('c-tip-title');
+  var tipBadgeEl = document.getElementById('c-tip-badge');
+  var tipSubEl = document.getElementById('c-tip-sub');
+  var _activeTipTarget = null;
+  var _tipShowTimer = null;
+
+  function getToolbarTipSpec(el) {
+    if (!el) return null;
     var isFa = currentLang === 'fa';
+    var id = el.id;
+    if (id === 'copilot-attach-btn') {
+      return isFa
+        ? { title: 'پیوست عکس رفرنس', sub: 'تا ۵ تصویر برای الهام یا بازطراحی (یا Cmd+V)' }
+        : { title: 'Attach Image', sub: 'Add up to 5 reference images (or Cmd+V)' };
+    }
+    if (id === 'copilot-cursor-btn') {
+      return isFa
+        ? { title: 'انتخاب لایه روی بوم', badge: isPickMode ? 'روشن' : '', on: isPickMode, sub: 'انتخاب سریع هر لایهٔ تو در تو بدون ترک چت' }
+        : { title: 'Pick Layer', badge: isPickMode ? 'ON' : '', on: isPickMode, sub: 'Click any nested layer on canvas directly' };
+    }
+    if (id === 'copilot-skill-btn') {
+      return isFa
+        ? { title: 'فراخوانی اسکیل (@)', sub: 'اتصال اسکیل‌ها و دستورالعمل‌های لوکال به پرامپت' }
+        : { title: 'Use Skill (@)', sub: 'Attach local SKILL.md workflows to your prompt' };
+    }
+    if (id === 'copilot-vision-btn') {
+      return isFa
+        ? { title: 'دید بصری خودکار', badge: visionEnabled ? 'روشن' : 'خاموش', on: visionEnabled, sub: 'اسکرین‌شات لایهٔ انتخاب‌شده را برای AI می‌فرستد' }
+        : { title: 'Auto Vision', badge: visionEnabled ? 'ON' : 'OFF', on: visionEnabled, sub: 'Auto-sends a screenshot of your selected layer' };
+    }
+    if (id === 'copilot-tokens-btn') {
+      return isFa
+        ? { title: 'توکن‌های دیزاین‌سیستم', badge: tokensEnabled ? 'روشن' : 'خاموش', on: tokensEnabled, sub: 'متغیرها، رنگ‌ها و استایل متن همین فایل را می‌فرستد' }
+        : { title: 'Design Tokens', badge: tokensEnabled ? 'ON' : 'OFF', on: tokensEnabled, sub: 'Includes this file’s Variables, Colors & Text Styles' };
+    }
+    return null;
+  }
+
+  function positionFloatingTip(el) {
+    if (!floatingTip || !el) return;
+    var spec = getToolbarTipSpec(el);
+    if (!spec) return;
+    var isFa = currentLang === 'fa';
+    floatingTip.setAttribute('dir', isFa ? 'rtl' : 'ltr');
+    if (tipTitleEl) tipTitleEl.textContent = spec.title || '';
+    if (tipSubEl) {
+      tipSubEl.textContent = spec.sub || '';
+      tipSubEl.style.display = spec.sub ? 'block' : 'none';
+    }
+    if (tipBadgeEl) {
+      if (spec.badge) {
+        tipBadgeEl.textContent = spec.badge;
+        tipBadgeEl.className = 'c-tooltip-badge' + (spec.on ? ' on' : '');
+        tipBadgeEl.style.display = 'inline-block';
+      } else {
+        tipBadgeEl.style.display = 'none';
+      }
+    }
+    floatingTip.style.visibility = 'hidden';
+    floatingTip.style.opacity = '0';
+    floatingTip.style.left = '0px';
+    floatingTip.style.top = '0px';
+    var rect = el.getBoundingClientRect();
+    var tipW = floatingTip.offsetWidth || 180;
+    var tipH = floatingTip.offsetHeight || 42;
+    var vw = window.innerWidth || 420;
+    var centerX = rect.left + rect.width / 2;
+    var left = Math.max(10, Math.min(vw - tipW - 10, Math.round(centerX - tipW / 2)));
+    var top = Math.max(8, Math.round(rect.top - tipH - 9));
+    var arrowX = Math.max(12, Math.min(tipW - 12, Math.round(centerX - left)));
+    floatingTip.style.left = left + 'px';
+    floatingTip.style.top = top + 'px';
+    floatingTip.style.setProperty('--tip-arrow-x', arrowX + 'px');
+    floatingTip.style.visibility = '';
+    floatingTip.style.opacity = '';
+    floatingTip.classList.add('visible');
+    floatingTip.setAttribute('aria-hidden', 'false');
+  }
+
+  function hideFloatingTip() {
+    if (_tipShowTimer) { clearTimeout(_tipShowTimer); _tipShowTimer = null; }
+    _activeTipTarget = null;
+    if (floatingTip) {
+      floatingTip.classList.remove('visible');
+      floatingTip.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  [attachBtn, cursorBtn, skillBtn, visionBtn, tokensBtn].forEach(function(btn) {
+    if (!btn) return;
+    btn.removeAttribute('title');
+    btn.addEventListener('mouseenter', function() {
+      if (_tipShowTimer) clearTimeout(_tipShowTimer);
+      _activeTipTarget = btn;
+      _tipShowTimer = setTimeout(function() {
+        if (_activeTipTarget === btn) positionFloatingTip(btn);
+      }, 90);
+    });
+    btn.addEventListener('mouseleave', hideFloatingTip);
+    btn.addEventListener('focus', function() {
+      _activeTipTarget = btn;
+      positionFloatingTip(btn);
+    });
+    btn.addEventListener('blur', hideFloatingTip);
+  });
+
+  function syncContextToggleUI() {
     if (visionBtn) {
       visionBtn.classList.toggle('toggle-on', visionEnabled);
-      visionBtn.title = isFa
-        ? (visionEnabled ? 'دید بصری روشن: اسکرین‌شات لایه انتخاب‌شده خودکار ارسال می‌شود' : 'دید بصری خاموش (کلیک برای روشن کردن)')
-        : (visionEnabled ? 'Vision ON: Auto-attaches selected layer screenshot' : 'Vision OFF (click to enable)');
+      visionBtn.removeAttribute('title');
     }
     if (tokensBtn) {
       tokensBtn.classList.toggle('toggle-on', tokensEnabled);
-      tokensBtn.title = isFa
-        ? (tokensEnabled ? 'توکن‌های دیزاین‌سیستم روشن: رنگ‌ها و فونت‌های فایل ارسال می‌شود' : 'توکن‌های دیزاین‌سیستم خاموش (کلیک برای روشن کردن)')
-        : (tokensEnabled ? 'Design Tokens ON: Includes file variables & styles' : 'Design Tokens OFF (click to enable)');
+      tokensBtn.removeAttribute('title');
+    }
+    if (_activeTipTarget && floatingTip && floatingTip.classList.contains('visible')) {
+      positionFloatingTip(_activeTipTarget);
     }
   }
   if (visionBtn) {
@@ -6470,9 +6657,9 @@
     if (titlePill && (titlePill.textContent === I18N.en.ready || titlePill.textContent === I18N.fa.ready)) {
       titlePill.textContent = dict.ready;
     }
-    if (attachBtn) attachBtn.title = dict.attachImg;
-    if (cursorBtn) cursorBtn.title = dict.pickCursor;
-    if (skillBtn) skillBtn.title = dict.mentionSkill;
+    if (attachBtn) attachBtn.removeAttribute('title');
+    if (cursorBtn) cursorBtn.removeAttribute('title');
+    if (skillBtn) skillBtn.removeAttribute('title');
     syncContextToggleUI();
     if (sendBtn) sendBtn.title = dict.send;
     if (newChatBtn) newChatBtn.title = dict.newChat;
