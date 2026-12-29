@@ -175,7 +175,7 @@ IMPORTANT RULES:
    - Never simplify, omit details, or produce generic wireframes when reconstructing a reference screenshot, UI, or codebase. Match exact hex colors, typography weights, corner radii, drop shadows, spacing, and z-order to the pixel.
    - REAL VECTOR ICONS: Use `figma.createNodeFromSvg(svgString)` for crisp icons, logos, and social marks instead of fallback text/emoji.
    - OVERLAPS & Z-ORDER: For overlapping elements (floating badges, tilted mockups, overlapping avatars), use a `layoutMode = 'NONE'` wrapper frame with explicit x/y coordinates and append top-most layers last.
-   - PERSIAN / RTL: For Persian UIs, load installed Persian fonts (`Estedad`, `Vazirmatn`, or `IRANYekanXVF`), set `textAlignHorizontal = 'RIGHT'` (or `'CENTER'` for centered headings), and preserve right-to-left horizontal order.
+   - PERSIAN / RTL: For Persian UIs, load open-source Persian fonts (`Estedad` or `Vazirmatn`), set `textAlignHorizontal = 'RIGHT'` (or `'CENTER'` for centered headings), and preserve right-to-left horizontal order.
    - PLACEMENT: Always place newly generated screens inside a clearly named `figma.createSection()` in empty canvas space below/away from existing nodes, then call `figma.viewport.scrollAndZoomIntoView([section])`.
 """
 
@@ -366,7 +366,7 @@ def get_models_for_provider(provider="all", force_refresh=False):
     if p == "ollama":
         try:
             env = os.environ.copy()
-            env["PATH"] = "/Users/hesam/.local/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:" + env.get("PATH", "")
+            env["PATH"] = EXTRA_PATH + ":" + env.get("PATH", "")
             res = subprocess.run(["ollama", "list"], capture_output=True, text=True, timeout=5, env=env)
             out = []
             for line in res.stdout.splitlines()[1:]:
@@ -820,14 +820,46 @@ def _is_public_hostname(host):
         return False
 
 
+ALLOWED_CORS_ORIGIN_RE = re.compile(
+    r"^(?:null|https?://(?:localhost|127\.0\.0\.1)(?::\d{1,5})?|https://(?:www\.)?figma\.com)$",
+    re.IGNORECASE,
+)
+MAX_POST_BYTES = 32 * 1024 * 1024
+
+
+def _is_allowed_cors_origin(origin):
+    """Allow Figma plugin iframe (Origin: null / figma.com), localhost, or non-browser local clients."""
+    if not origin:
+        return True
+    return bool(ALLOWED_CORS_ORIGIN_RE.match(origin.strip()))
+
+
 class BridgeHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
+    def _cors_header_value(self):
+        origin = (self.headers.get("Origin") or "").strip()
+        if not origin:
+            return "http://localhost"
+        if _is_allowed_cors_origin(origin):
+            return origin
+        return None
+
+    def _reject_disallowed_origin(self):
+        origin = (self.headers.get("Origin") or "").strip()
+        if origin and not _is_allowed_cors_origin(origin):
+            self._send_json(403, {"error": "Origin not allowed"})
+            return True
+        return False
+
     def _send_bytes(self, code, content_type, data):
+        cors_val = self._cors_header_value()
         self.send_response(code)
         self.send_header("Content-Type", content_type)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        if cors_val:
+            self.send_header("Access-Control-Allow-Origin", cors_val)
+            self.send_header("Vary", "Origin")
         self.send_header("Cache-Control", "public, max-age=300")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
@@ -882,9 +914,12 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
     def _send_json(self, code, payload):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        cors_val = self._cors_header_value()
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        if cors_val:
+            self.send_header("Access-Control-Allow-Origin", cors_val)
+            self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.send_header("Content-Length", str(len(body)))
@@ -892,13 +927,20 @@ class BridgeHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_OPTIONS(self):
+        if self._reject_disallowed_origin():
+            return
+        cors_val = self._cors_header_value()
         self.send_response(200)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        if cors_val:
+            self.send_header("Access-Control-Allow-Origin", cors_val)
+            self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
 
     def do_GET(self):
+        if self._reject_disallowed_origin():
+            return
         if self.path == "/status":
             self._send_json(200, {
                 "status": "running",
@@ -931,7 +973,16 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         global JOB_COUNTER, CONVERSATION_ID
-        length = int(self.headers.get("Content-Length", 0))
+        if self._reject_disallowed_origin():
+            return
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            self._send_json(400, {"error": "Invalid Content-Length"})
+            return
+        if length < 0 or length > MAX_POST_BYTES:
+            self._send_json(413, {"error": "Payload too large"})
+            return
         raw = self.rfile.read(length) if length > 0 else b"{}"
         try:
             data = json.loads(raw.decode("utf-8"))
@@ -998,8 +1049,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
 def main():
     threading.Thread(target=lambda: get_models_for_provider("all", force_refresh=True), daemon=True).start()
     ThreadingHTTPServer.allow_reuse_address = True
-    server = ThreadingHTTPServer(("", HTTP_PORT), BridgeHandler)
-    print(f"Figma AI Copilot Antigravity CLI Bridge listening on http://localhost:{HTTP_PORT}", flush=True)
+    server = ThreadingHTTPServer(("127.0.0.1", HTTP_PORT), BridgeHandler)
+    print(f"Figma AI Copilot Local CLI Bridge listening on http://127.0.0.1:{HTTP_PORT}", flush=True)
     server.serve_forever()
 
 

@@ -533,14 +533,6 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    @font-face {
-      font-family: 'IRANYekanX';
-      src: local('IRANYekanXVF'), local('IRANYekanX Regular'), local('IRANYekanX');
-      font-weight: 100 900;
-      font-style: normal;
-      unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200D;
-    }
-
     body {
       padding: 0 !important;
       margin: 0 !important;
@@ -550,7 +542,7 @@
       overflow: hidden;
       background: var(--c-bg) !important;
       color: var(--c-text) !important;
-      font-family: 'Plus Jakarta Sans', 'IRANYekanX', 'IRANYekanXVF', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      font-family: 'Plus Jakarta Sans', 'Estedad', 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
       font-weight: 400;
       -webkit-font-smoothing: antialiased;
     }
@@ -568,14 +560,14 @@
       height: 100%;
       background: var(--c-bg);
       color: var(--c-text);
-      font-family: 'Plus Jakarta Sans', 'IRANYekanX', 'IRANYekanXVF', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Plus Jakarta Sans', 'Estedad', 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       font-size: 13px;
       direction: ltr;
       transition: background 0.2s ease, color 0.2s ease;
     }
 
     #copilot-main-container {
-      font-family: 'Plus Jakarta Sans', 'IRANYekanX', 'IRANYekanXVF', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      font-family: 'Plus Jakarta Sans', 'Estedad', 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
       font-variation-settings: 'wght' 460;
     }
 
@@ -6210,7 +6202,7 @@
   if (copySetupBtn) {
     copySetupBtn.addEventListener('click', function(e) {
       e.stopPropagation();
-      var cmdText = 'bash /Users/hesam/.gemini/antigravity/scratch/figma-ai-copilot/bridge/install-bridge.sh';
+      var cmdText = 'bash bridge/install-bridge.sh';
       copyTextSafely(cmdText);
       copySetupBtn.textContent = currentLang === 'fa' ? 'کپی شد ✓' : 'Copied ✓';
       setTimeout(function() {

@@ -1,58 +1,73 @@
 <div align="center">
 
-# 🖐️ Figma AI Copilot
-### *Your Terminal's AI Gods, Now Living Inside Your Figma Canvas.*
+<img src="assets/plugin-icon.png" alt="Figma AI Copilot Icon" width="84" height="84" />
 
-**Stop paying for another $29/mo Figma AI wrapper.**  
-Use the AI CLIs already installed on your Mac — **Antigravity (`agy`)**, **Claude Code (`claude`)**, **Cursor (`agent`)**, **ChatGPT Codex (`codex`)**, **Gemini (`gemini`)**, and **Ollama** — directly inside Figma Desktop with **zero API keys** and the entire **[`figma-console-mcp`](https://github.com/southleft/figma-console-mcp)** built right in.
+# Figma AI Copilot (All-in-One)
+### *Local-First AI Copilot & Built-In `figma-console-mcp` Bridge Inside Figma Desktop.*
 
-[![Zero API Keys](https://img.shields.io/badge/API_Keys_Needed-0_(%240%2Fmo)-10b981?style=flat-square)](#3-bring-your-own-local-cli-7-providers)
-[![7 Local AI CLIs](https://img.shields.io/badge/Local_AI_CLIs-7_Supported-FF298E?style=flat-square)](#3-bring-your-own-local-cli-7-providers)
-[![Figma Console MCP](https://img.shields.io/badge/figma--console--mcp-56%2B_Tools_Built--In-3b82f6?style=flat-square)](#2-100-of-figma-console-mcp-built-in--auto-wired)
-[![English & Persian RTL](https://img.shields.io/badge/Languages-EN_%2B_Persian_(RTL)-8b5cf6?style=flat-square)](#interface-gallery)
+Use the AI CLIs already installed on your machine — **Antigravity (`agy`)**, **Claude Code (`claude`)**, **Cursor (`cursor-agent`)**, **OpenAI Codex (`codex`)**, **Gemini CLI (`gemini`)**, **Ollama (`ollama`)**, or any **Custom CLI** — directly inside Figma Desktop with **zero API keys**, full **local/remote image import**, **Compact Agent Bridge Mode**, and the **`southleft/figma-console-mcp`** Desktop Bridge built right in.
+
+[![CI](https://github.com/Hesvm/figma-ai-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/Hesvm/figma-ai-copilot/actions/workflows/ci.yml)
+[![Zero API Keys](https://img.shields.io/badge/API_Keys_Needed-0_(%240%2Fmo)-10b981?style=flat-square)](#supported-local-ai-clis)
+[![Local AI CLIs](https://img.shields.io/badge/Local_AI_CLIs-7_Supported-FF298E?style=flat-square)](#supported-local-ai-clis)
+[![English & Persian RTL](https://img.shields.io/badge/Languages-EN_%2B_Persian_(RTL)-8b5cf6?style=flat-square)](#whats-included)
 [![MIT License](https://img.shields.io/badge/License-MIT-111318?style=flat-square)](LICENSE)
 
-[**Why It Slaps**](#-why-this-slaps) · [**What You Can Build**](#-what-can-it-actually-do-in-figma) · [**7 Local CLIs**](#3-bring-your-own-local-cli-7-providers) · [**60-Second Setup (0 → 100)**](#-0--100-setup-in-60-seconds) · [**FAQ**](#-faq-for-humans--ai-search-engines)
+[**What's Included**](#-whats-included) · [**Local Image Bridge**](#-local--remote-image-import-zero-manifest-edits) · [**Supported CLIs**](#supported-local-ai-clis) · [**Setup (60s)**](#-60-second-setup) · [**Security & Privacy**](#-security--privacy) · [**Tests & CI**](#-testing--ci)
 
 </div>
 
 <p align="center">
-  <img src="assets/hero.png" alt="Figma AI Copilot — Pricing Card Selection & Live Light Mode UI" width="100%" />
+  <img src="assets/hero.png" alt="Figma AI Copilot — Selection Context & Live Light Mode UI" width="100%" />
 </p>
 
 > [!TIP]
-> **TL;DR (The 15-Second Pitch):**  
-> Import one plugin into Figma Desktop and run `bash bridge/install-bridge.sh` once.  
-> You get a **live in-Figma AI Copilot** (with `@skill` mentions, up to 5 pasted reference images, and native Persian RTL) **PLUS** an always-on **`figma-console-mcp` WebSocket bridge (`9223–9232`)** auto-configured for Claude Desktop, Cursor, and Antigravity. No second plugin. No manual JSON surgery. No API keys.
+> **TL;DR:** Import [`manifest.json`](manifest.json) into Figma Desktop and run `bash bridge/install-bridge.sh` once.  
+> You get an **in-Figma AI Copilot** (live CLI model sync, `@skill` mentions, 10 scrollable quick actions, drag-and-drop / pasted reference images, bilingual EN + Persian RTL, and a collapsible `292×54` Agent Bridge bar) **PLUS** a built-in **`figma-console-mcp` WebSocket bridge (`ws://localhost:9223–9232`)** for external AI agents (Claude Desktop, Claude Code, Cursor, Antigravity, OpenBot).
 
 ---
 
-## ⚡ Why This Slaps
+## ✨ What's Included
 
-Most "AI for Figma" tools force you into a bad deal: either buy another monthly subscription, paste your credit-card-backed API keys into a random third-party plugin, or copy-paste JSON back and forth between a terminal and Figma.
+### 1. Live In-Figma AI Copilot + Scrollable Quick-Action Rail
+- **Direct Async Plugin API Execution (`code.js`)** — Reads the selected layer tree (Auto Layout, fills, corner radius, typography, hierarchy) and runs `dynamic-page`-safe Figma Plugin API code live on canvas.
+- **Scrollable Quick-Action Suggestions Above Input** — A single-row horizontally scrollable rail (supports trackpad swipe & vertical mouse wheel) with **10 bilingual (`EN` / `فا`) designer presets**:
+  - 🧹 **Tidy Workspace** · 🏷️ **Rename Layers** · ✨ **Auto Layout** · 📐 **Polish Spacing (8px)** · 🌙 **Dark Mode Variant** · 📱 **Mobile Variant (390px)** · 🧩 **Make Component** · ♿ **Fix Contrast (WCAG AA)** · 🗑️ **Clean Empty Layers** · ▶ **Interactive Demo (`/demo`)**
+- **Real-Time Streaming & Activity Steps** — Shows live progress (`Analyzed`, `Loaded`, `Thinking`, `Generated`) with an instant **Stop (`■`)** button to cancel running jobs.
+- **Inline `@skill` Mentions** — Type `@` to autocomplete local `SKILL.md` / command playbooks from `~/.gemini/config/skills`, `~/.gemini/config/plugins`, `~/.claude/skills`, `~/.claude/commands`, `~/.cursor/skills`, and `~/.agents/skills`.
+- **Up to 5 Reference Images (`+`, `Cmd+V`, or Drag & Drop)** — Attach screenshots or photos directly from Finder or clipboard alongside your canvas selection.
+- **Cursor Pick Mode** — Click the crosshair button to select any nested layer on canvas without losing chat context.
 
-**Figma AI Copilot fixes the whole workflow:**
+### 2. Compact Agent Bridge Mode (`292×54` Collapsible Bar)
+When you are driving Figma from an external AI agent (Claude Code, Antigravity, Cursor, OpenBot) and don't need the chat window taking up canvas space:
+- Click the **Collapse** button in the top-right header to shrink the plugin from `420×680` down to a compact **`292×54`** floating bar.
+- Displays live MCP connection status (`MCP Active`, connected agent count), a quick **Pause / Resume (`⏸` / `▶`)** button, and a **Chat** button (or double-click) to expand back with your conversation intact.
+- Collapse preference persists across plugin reloads (`figma.clientStorage` + `localStorage`) while keeping all `ws://localhost:9223–9232` MCP bridge connections running uninterrupted.
 
-1. **💸 Zero API Keys, Zero Extra Bills** — Already logged into Claude Code, Cursor, ChatGPT Codex, Antigravity, or Gemini in your terminal? Or running local models on Ollama? You're already authenticated.
-2. **🔌 `southleft/figma-console-mcp` Included Out of the Box** — We bundled the entire 56+ tool Figma Desktop Bridge right into [`code.js`](code.js) & [`ui.html`](ui.html). Even better: our 1-click installer automatically wires `figma-console-mcp` into your Claude Desktop, Cursor, and Antigravity configs.
-3. **🎨 It Actually Touches Pixels (Not Just Chat)** — Selects your frame, reads the real layer tree (Auto Layout, tokens, padding, fills, typography), and runs live async Figma Plugin API code right in front of your eyes.
-4. **🧠 `@skill` Mentions + 5 Reference Screenshots (`Cmd+V`)** — Type `@` to pull in your custom `SKILL.md` playbooks and paste up to 5 inspiration shots from Mobbin, Pinterest, or Dribbble.
-5. **🌍 Native English & Persian (RTL)** — First-class bilingual UI with `Plus Jakarta Sans` for English and `IRANYekanX` for Persian, complete with proper bidi isolation so code and numbers never scramble.
+### 3. Unified Live Model Discovery (No Hardcoded Model Lists)
+- **Live CLI Discovery** — Queries your installed CLIs dynamically (`agy models`, `claude --help` + installed binary version detection, verified `cursor-agent models`, `ollama list`) with a manual **`↻`** refresh button inside the Model menu.
+- **Exact Claude Code CLI Versions** — Automatically detects exact installed model versions (e.g. `Claude Opus 5.5 (CLI)`, `Claude Sonnet 5.5 (CLI)`, `Claude Haiku 5.5 (CLI)`, `Claude Fable 5.1 (CLI)`) cached by binary `(mtime, size)` while routing through rolling CLI aliases so CLI updates work immediately.
+- **Clean Provider Auto-Detection** — Hides uninstalled or unauthenticated providers from Settings and the Model picker, and verifies `cursor-agent` vs unrelated `agent` symlinks (such as Grok CLI) to prevent false positives.
 
----
+### 4. Local & Remote Image Import (Zero `manifest.json` Edits)
+Figma's main plugin sandbox rejects `http://localhost` and any external domain not statically listed in `manifest.json` when calling `figma.createImageAsync()`. **Figma AI Copilot** solves this cleanly for both **in-plugin chat** and **external MCP agents (`figma_execute` & `figma_set_image_fill`)**:
+- `code.js` wraps `EXECUTE_CODE` and `COPILOT_EXECUTE_CODE` via an indirect-eval-safe `Proxy` around `figma.createImageAsync(...)`.
+- Local file paths (`/path/to/photo.jpg`, `~/...`, `file://...`), allowed local dev ports (`localhost:9223–9232`, `9444`), and external `https://` URLs automatically route through `ui.html` → `http://127.0.0.1:9444/image`, decode natively via `figma.base64Decode()`, and return a genuine Figma `Image`.
+- Unsupported Figma raster formats (**WebP, AVIF, HEIC, BMP, TIFF**) are automatically transcoded in-memory to **PNG** (preserving alpha) or **JPEG** via Pillow / macOS `sips` so `figma.createImage()` never fails.
 
-## 🥊 Head-to-Head Comparison
+```javascript
+// Works out of the box in figma_execute or Copilot Chat — no base64 bloat, no manifest edits:
+const localImg = await figma.createImageAsync('/Users/you/Downloads/photo.jpg');
+const webImg = await figma.createImageAsync('https://example.com/hero.webp');
+rect.fills = [{ type: 'IMAGE', scaleMode: 'FILL', imageHash: localImg.hash }];
+```
 
-| What Matters | **🖐️ Figma AI Copilot (All-in-One)** | Standalone `figma-console-mcp` | Typical SaaS Figma AI Plugins |
-| :--- | :--- | :--- | :--- |
-| **Monthly Cost / API Keys** | **$0 extra** (uses your local CLIs) | External MCP host required | $15–$30/mo or BYO paid API key |
-| **In-Figma Chat Window** | **Yes** (Streaming, Shimmer, Stop `■`, Chips) | No (external chat only) | Yes |
-| **Supported AI Engines** | **7 Local CLIs** (`agy`, `claude`, `cursor`, `codex`, `gemini`, `ollama`, custom) | MCP-compatible clients | Locked to 1 vendor |
-| **`figma-console-mcp` (56+ Tools)** | **Built-in + auto-wired by installer** | Yes (manual setup) | No |
-| **Social Posts, UI, Tokens, Slides** | **Full Plugin API + MCP tools** | Via external prompt | Rigid preset templates |
-| **Inline `@skill` + 5 Images (`Cmd+V`)** | **Yes** | Host-dependent | Rarely |
-| **Native Persian (RTL) + Light/Dark** | **Yes** (`IRANYekanX` + `Plus Jakarta Sans`) | No | No |
-| **0 → 100 Interactive Setup Wizard** | **Built right into the plugin** | Manual config files | Account signup wall |
+### 5. Built-In `figma-console-mcp` Desktop Bridge
+Includes the WebSocket Desktop Bridge runtime derived from [`southleft/figma-console-mcp`](https://github.com/southleft/figma-console-mcp) (MIT) inside [`code.js`](code.js) and [`ui.html`](ui.html), auto-connecting across `ws://localhost:9223–9232` to support multiple simultaneous MCP clients (Variables, Components, Component Sets, Slots, Annotations, Screenshots, FigJam, Slides, and `figma_execute`).
+
+### 6. Native English & Persian (RTL) + Light / Dark Themes
+- Full bilingual UI (`EN` / `فا`) with Light and Dark themes, proper RTL layout (`dir="rtl"`), and bidi isolation (`<bdi dir="ltr">`) for code and handles.
+- Uses **100% open-source SIL OFL fonts**: **`Plus Jakarta Sans`** (Latin) and **`Estedad`** / **`Vazirmatn`** (Persian) — zero commercial or unlicensed fonts.
 
 ---
 
@@ -63,91 +78,64 @@ Most "AI for Figma" tools force you into a bad deal: either buy another monthly 
 </p>
 
 <p align="center">
-  <img src="assets/showcase-providers.png" alt="7 Local AI CLIs, 0 to 100 Interactive Setup Guide, and Auto-Detected Local CLIs" width="100%" />
+  <img src="assets/showcase-providers.png" alt="Local AI CLIs, 0 to 100 Interactive Setup Guide, and Auto-Detected Local CLIs" width="100%" />
 </p>
 
 ---
 
-## 🛠️ What Can It Actually Do in Figma?
+## 🤖 Supported Local AI CLIs
 
-If a human can build it in Figma, the Copilot can script, refactor, or generate it on your canvas. A few real prompts you can throw at it today:
+The local Python daemon (`bridge/bridge_daemon.py` on `http://127.0.0.1:9444`) scans your `PATH` and exposes only the CLIs actually installed on your machine (plus `Custom CLI`):
 
-| What You're Building | Example Prompt Inside the Plugin | What Happens on Canvas |
+| Provider | CLI Binary | Notes |
 | :--- | :--- | :--- |
-| **📱 Instagram Carousels & Social Posts** | *"Create a 5-slide 1080×1350 Instagram carousel for a SaaS launch using `@carousel` with bold typography and swipe cues."* | Generates 5 aligned `1080×1350` frames with Auto Layout, cover hook, slide numbering, and cohesive color tokens. |
-| **🧩 UI/UX Screens & Auto Layout Rescue** | *"Turn this messy pricing card into clean vertical Auto Layout with 24px padding, 16px gap, and a high-contrast CTA."* | Rebuilds the selected frame hierarchy into responsive Auto Layout without breaking your existing layers. |
-| **🎨 Design Systems, Variables & Tokens** | *"Create a Light & Dark color variable collection with neutral-50 to 900 and bind them to this dashboard."* | Creates Figma Variables, modes (`Light` / `Dark`), and binds fills/strokes across selected components. |
-| **📸 Reference-to-Figma (`Cmd+V` × 5)** | *(Paste 3 Mobbin screenshots)* *"Rebuild this checkout flow matching our font styles and 8px spacing grid."* | Reads all attached reference images alongside your current selection and constructs matching native Figma frames. |
-| **🇮🇷 English → Persian (RTL) Localization** | *"این کارت محصول رو به فارسی برگردون، چیدمان رو راست‌به‌چپ کن و فونت رو IRANYekanX بذار."* | Flips Auto Layout direction, mirrors icons/alignment, translates copy naturally, and applies Persian typography. |
-| **📊 FigJam Diagrams & Figma Slides** | *"Map out our auth microservice flow with sticky notes and connectors."* | Uses built-in FigJam & Slides tools to lay out structured boards and presentation decks. |
+| **Antigravity CLI** | `agy` | Live `stream-json` step streaming + live model & effort discovery (`Low` / `Medium` / `High` / `XHigh`) |
+| **Claude Code CLI** | `claude` | Uses your local Claude Code auth + dynamic version resolution & `--effort` tiers (`Low` → `Max`) |
+| **Cursor Agent CLI** | `cursor-agent` | Verified Cursor binary detection + live `models` check (hidden when unauthenticated) |
+| **OpenAI Codex CLI** | `codex` | Runs `codex exec` using your local Codex authentication |
+| **Gemini CLI** | `gemini` | Runs `gemini -p` using your local Gemini CLI setup |
+| **Ollama (Local)** | `ollama` | 100% offline open-weights models discovered via `ollama list` |
+| **Custom CLI** | User command | Any custom CLI template (e.g. `my-cli -p {prompt}`) |
 
 ---
 
-## 🔥 Core Superpowers
+## 🚀 60-Second Setup
 
-### 1. Live In-Figma AI Copilot
-- **Direct Async Plugin API Execution (`code.js`)** — Inspects your selected node's full JSON tree and executes `dynamic-page`-safe Figma Plugin API code live on canvas.
-- **Real-Time Streaming & Shimmer Logs** — Watch every step (`Analyzed`, `Loaded`, `Thinking`, `Edited`) with an elapsed timer and an instant **Stop (`■`)** button if you change your mind mid-flight.
-- **Type `@` for Local Skills** — Autocompletes your local `SKILL.md` files from `~/.gemini/config/skills`, `~/.claude/skills`, `~/.cursor/skills`, and `~/.agents/skills`.
-- **Cursor Pick Mode** — Click the crosshair icon to grab any nested layer on canvas without losing your chat context.
-
-### 2. 100% of `figma-console-mcp` Built-In & Auto-Wired
-You don't need to install `figma-console-mcp`'s separate Desktop Bridge plugin. The moment **Figma AI Copilot** is open, it broadcasts on WebSocket ports `9223–9232` and unlocks all **56+ MCP tools** for external agents:
-- **Variables & Tokens:** `figma_setup_design_tokens`, `figma_batch_create_variables`, `figma_export_tokens`
-- **Components & Parity:** `figma_instantiate_component`, `figma_create_component_set`, `figma_check_design_parity`, `figma_audit_design_system`
-- **Live Canvas & Vision:** `figma_execute`, `figma_capture_screenshot`, `figma_get_console_logs`
-- **FigJam & Slides:** `figjam_create_sticky`, `figjam_auto_arrange`, `figma_create_slide`
-
-### 3. Bring Your Own Local CLI (7 Providers)
-Our lightweight Python daemon (`http://localhost:9444`) scans your `PATH` and lights up a green **● Ready** dot for every AI CLI installed on your computer. Switch engines mid-conversation from **Settings → Provider**:
-
-| Provider | CLI Binary | Why You'll Love It |
-| :--- | :--- | :--- |
-| **Antigravity CLI** | `agy` | Full `stream-json` live step streaming + Effort control (`Low` · `Medium` · `High` · `XHigh`) |
-| **Claude Code CLI** | `claude` | Runs Anthropic Claude directly through your Claude Code subscription + `@skill` playbooks |
-| **Cursor Agent CLI** | `cursor-agent` / `agent` | Uses Cursor's headless agent binary right from your terminal |
-| **OpenAI Codex (ChatGPT)** | `codex` | Runs `codex exec` powered by your local ChatGPT / OpenAI Codex login |
-| **Gemini CLI** | `gemini` | Fast Google Gemini CLI (`gemini -p`) |
-| **Ollama (Local)** | `ollama` | 100% offline, private, local open-weights models |
-| **Custom CLI** | Any command | Plug in any custom binary or wrapper script (`my-ai -p {prompt}`) |
-
----
-
-## 🚀 0 → 100 Setup in 60 Seconds
-
-### What You Need
+### Prerequisites
 - **Figma Desktop** (macOS / Windows / Linux)
-- **Python 3.9+** (already on your Mac)
-- Any supported AI CLI (`agy`, `claude`, `cursor-agent`, `codex`, `gemini`, or `ollama`)
+- **Python 3.9+** (standard library only; optional `Pillow` enables automatic WebP/AVIF transcoding)
+- At least one supported local AI CLI (`agy`, `claude`, `cursor-agent`, `codex`, `gemini`, or `ollama`) — or use it purely as a `figma-console-mcp` bridge
 
-### Step 1 — Clone It
+### Option A — Download Official Release
+Download the latest archive from [**GitHub Releases**](https://github.com/Hesvm/figma-ai-copilot/releases), unzip it, and follow Steps 2–3 below.
+
+### Option B — Clone from Source
+
+#### Step 1 — Clone
 ```bash
 git clone https://github.com/Hesvm/figma-ai-copilot.git
 cd figma-ai-copilot
 ```
 
-### Step 2 — Run the 1-Line Magic Installer
+#### Step 2 — Start the Local Bridge (and Optional MCP Auto-Wire)
 ```bash
 bash bridge/install-bridge.sh
 ```
-**What that one command does behind the scenes:**
-1. Starts the **Local CLI Bridge** on `http://localhost:9444` and registers a macOS `LaunchAgent` so it's always ready when you boot your Mac.
-2. Automatically checks your **Claude Desktop**, **Cursor**, and **Antigravity** config files and injects **`figma-console-mcp`** (`npx -y figma-console-mcp@latest`) if you don't already have it.
+What `bridge/install-bridge.sh` does:
+1. Starts `bridge/bridge_daemon.py` bound strictly to `127.0.0.1:9444` (and on macOS registers a `LaunchAgent` so it stays running automatically).
+2. If `npx` is available, adds `figma-console` (`npx -y figma-console-mcp@latest`) to Claude Desktop, Cursor, and Antigravity configs if not already configured.
 
-*(Want to run the daemon manually without a background service? Just run `python3 bridge/bridge_daemon.py`.)*
+*(Prefer running manually without a background service? Just run `python3 bridge/bridge_daemon.py`.)*
 
-### Step 3 — Drop `manifest.json` into Figma Desktop
+#### Step 3 — Import `manifest.json` into Figma Desktop
 1. Open **Figma Desktop**.
-2. Head to **Plugins → Development → Import plugin from manifest...**
-3. Pick `manifest.json` from your `figma-ai-copilot` folder.
-4. Launch **Figma AI Copilot (All-in-One)** (pro tip: hit `Cmd + Option + P` to re-open it anytime).
-
-### Step 4 — Follow the Interactive 3-Step Wizard
-On your first launch, a bilingual (`EN / فا`) **Interactive Setup Wizard** pops up inside the plugin, pings your local bridge live, shows every AI CLI detected on your machine, and drops you straight into the canvas. Need it again later? Click **Settings → Guide**.
+2. Go to **Plugins → Development → Import plugin from manifest...**
+3. Select [`manifest.json`](manifest.json) from the `figma-ai-copilot` directory.
+4. Run **Figma AI Copilot (All-in-One)** (`Cmd + Option + P` re-runs the last plugin anytime).
 
 ---
 
-## 🧬 How It Works Under the Hood
+## 🧬 Architecture
 
 ```text
                        ┌──────────────────────────────┐
@@ -157,49 +145,63 @@ On your first launch, a bilingual (`EN / فا`) **Interactive Setup Wizard** pop
                                       ▼
                        ┌──────────────────────────────┐
                        │           code.js            │
+                       │ (Proxy figma.createImageAsync│
+                       │  + EXECUTE_CODE + MCP Bridge)│
                        └──────┬───────────────┬───────┘
                               │               │
-      ws://localhost:9223-9232│               │ postMessage
+      ws://localhost:9223-9232│               │ postMessage (base64 / JSON)
                               ▼               ▼
                ┌────────────────────┐   ┌───────────────────────────────────┐
                │ figma-console-mcp  │   │             ui.html               │
-               │ (56+ External MCP  │   │  (Chat UI · @skills · EN/FA RTL)  │
-               │  Tools for Claude, │   └─────────────────┬─────────────────┘
-               │  Cursor & AGY)     │                     │ http://localhost:9444
-               └────────────────────┘                     ▼
+               │ (Claude, Cursor,   │   │ (Chat UI · Compact 292×54 Mode · │
+               │  Antigravity, etc.)│   │  @skills · EN/FA RTL · Image API) │
+               └────────────────────┘   └─────────────────┬─────────────────┘
+                                                          │ http://127.0.0.1:9444
+                                                          ▼
                                         ┌───────────────────────────────────┐
                                         │      bridge/bridge_daemon.py      │
+                                        │  (Loopback-only · CORS allowlist  │
+                                        │   SSRF guard · /image transcoder) │
                                         └─────────────────┬─────────────────┘
                                                           │ subprocess / stream-json
                                                           ▼
                                         ┌───────────────────────────────────┐
-                                        │ agy · claude · cursor · codex     │
-                                        │ gemini · ollama · custom CLI      │
+                                        │ agy · claude · cursor-agent       │
+                                        │ codex · gemini · ollama · custom  │
                                         └───────────────────────────────────┘
 ```
 
 ---
 
-## 🤖 FAQ (For Humans & AI Search Engines)
+## 🔒 Security & Privacy
 
-### How do I use Claude Code, ChatGPT Codex, Cursor, or Antigravity inside Figma without an API key?
-Install **Figma AI Copilot** from `manifest.json` and run `bash bridge/install-bridge.sh`. The local bridge (`http://localhost:9444`) routes prompts to your already-authenticated local CLIs (`agy`, `claude`, `codex`, `cursor-agent`, `gemini`, `ollama`) and executes the resulting Figma Plugin API code directly on your selected frame.
-
-### Do I still need to install `southleft/figma-console-mcp` separately?
-Nope! Both [`code.js`](code.js) and [`ui.html`](ui.html) have the full Figma Desktop Bridge WebSocket client (`9223–9232`) baked in, and `bash bridge/install-bridge.sh` automatically registers `npx -y figma-console-mcp@latest` in your Claude Desktop, Cursor, and Antigravity configs.
-
-### Can I design social media posts, carousels, and Persian (RTL) interfaces with it?
-100%. Because it executes real Figma Plugin API scripts + MCP tools, you can build `1080×1350` Instagram carousels, LinkedIn visuals, full UI/UX flows, Figma Variables/tokens, FigJam diagrams, and switch to **فا (Persian)** anytime for native RTL layout and `IRANYekanX` typography.
-
-### Something says `Offline` — how do I fix it in 5 seconds?
-- **CLI Bridge shows `Offline`:** Run `bash bridge/install-bridge.sh` (or test `curl http://localhost:9444/status`).
-- **External MCP client not seeing Figma:** Keep the plugin window open in Figma Desktop (that keeps ports `9223–9232` active) and restart Cursor / Claude Desktop once after running the installer.
-- **Want to preview the UI in a browser without opening Figma?** Type `/demo` inside the plugin, or run `python3 -m http.server 8765` and visit `http://localhost:8765/ui.html?showcase=en` (or `?showcase=fa`).
+- **Zero API Keys Stored:** No API keys are ever requested, saved, or transmitted by the plugin. All inference runs through your own locally authenticated CLIs.
+- **Loopback-Only Daemon:** `bridge_daemon.py` binds exclusively to `127.0.0.1:9444` (never `0.0.0.0`), so it is unreachable from other devices on your LAN.
+- **Strict Origin / CORS Allowlist:** Only accepts requests with no `Origin` (local CLI), `Origin: null` (Figma Desktop plugin iframe), `http(s)://localhost:*`, `http(s)://127.0.0.1:*`, or `https://(www.)figma.com`. Untrusted web origins receive `HTTP 403`.
+- **SSRF & Local Path Protection on `/image`:**
+  - Remote `?url=` requests resolve DNS and block all loopback, private (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), link-local (`169.254.0.0/16`), reserved, and multicast IP addresses.
+  - Local `?path=` requests canonicalize symlinks via `os.path.realpath`, verify actual image magic bytes, and explicitly block sensitive directories (`~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.kube`, `~/.docker`, `~/Library/Keychains`, `/etc`, etc.).
+- **Request Size Guards:** `POST` payloads are capped at `32 MB` and proxied images at `25 MB`.
 
 ---
 
-## 💜 Creator & License
+## 🧪 Testing & CI
 
-Built by **Hesam** — [GitHub (`@Hesvm`)](https://github.com/Hesvm) · [X / Twitter (`@hesvvm`)](https://x.com/hesvvm)
+Automated tests run on every push and pull request via [`.github/workflows/ci.yml`](.github/workflows/ci.yml) with zero external test dependencies:
 
-Licensed under the [MIT License](LICENSE) — free, open-source, and yours to hack on. If this saved your design workflow (or $30/mo), drop a ⭐ on the repo!
+```bash
+# Python bridge unit + HTTP security tests (CORS, SSRF, path blocking, MIME detection)
+python3 -m unittest discover -s tests -v
+
+# Node.js plugin integrity tests (manifest validation, code.js & ui.html JS syntax, Proxy sandbox)
+node --test tests/test_plugin_integrity.mjs
+```
+
+---
+
+## 💜 Creator, Attribution & License
+
+Built by **Hesam** (`Product Builder`) — [GitHub (`@Hesvm`)](https://github.com/Hesvm) · [X (`@hesvvm`)](https://x.com/hesvvm)
+
+- **License:** [MIT License](LICENSE)
+- **Third-Party Attributions:** See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for upstream credits (`southleft/figma-console-mcp` under MIT, `Estedad` and `Plus Jakarta Sans` under SIL OFL-1.1).

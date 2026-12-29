@@ -1,0 +1,142 @@
+import base64
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(REPO_ROOT, "bridge"))
+
+import bridge_daemon as bd  # noqa: E402
+
+
+TINY_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+)
+
+
+class BridgeDaemonUnitTests(unittest.TestCase):
+    def test_extract_code_and_message(self):
+        raw = "Updated layout.\n```javascript\nconst f = figma.createFrame();\nreturn f.id;\n```"
+        msg, code = bd.extract_code_and_message(raw)
+        self.assertEqual(msg, "Updated layout.")
+        self.assertIn("figma.createFrame()", code)
+
+    def test_clean_reply_text_strips_html_wrappers(self):
+        cleaned = bd.clean_reply_text("<div><b>Done</b><br/>Use <code>Auto Layout</code></div>")
+        self.assertIn("**Done**", cleaned)
+        self.assertIn("`Auto Layout`", cleaned)
+        self.assertNotIn("<div>", cleaned)
+
+    def test_allowed_cors_origins(self):
+        self.assertTrue(bd._is_allowed_cors_origin(""))
+        self.assertTrue(bd._is_allowed_cors_origin("null"))
+        self.assertTrue(bd._is_allowed_cors_origin("http://localhost:8765"))
+        self.assertTrue(bd._is_allowed_cors_origin("http://127.0.0.1:9444"))
+        self.assertTrue(bd._is_allowed_cors_origin("https://www.figma.com"))
+        self.assertFalse(bd._is_allowed_cors_origin("https://evil.example.com"))
+        self.assertFalse(bd._is_allowed_cors_origin("http://localhost.evil.com"))
+
+    def test_ssrf_blocks_loopback_and_private_ips(self):
+        self.assertFalse(bd._is_public_hostname("127.0.0.1"))
+        self.assertFalse(bd._is_public_hostname("localhost"))
+        self.assertFalse(bd._is_public_hostname("10.0.0.1"))
+        self.assertFalse(bd._is_public_hostname("192.168.1.1"))
+        self.assertFalse(bd._is_public_hostname("169.254.169.254"))
+        self.assertFalse(bd._is_public_hostname(""))
+
+    def test_image_path_policy_blocks_sensitive_directories(self):
+        home = os.path.realpath(os.path.expanduser("~"))
+        self.assertTrue(bd._is_allowed_image_path(os.path.join(home, "Desktop", "demo.png")))
+        self.assertTrue(bd._is_allowed_image_path("/tmp/sample.jpg"))
+        self.assertFalse(bd._is_allowed_image_path(os.path.join(home, ".ssh", "id_ed25519")))
+        self.assertFalse(bd._is_allowed_image_path(os.path.join(home, ".aws", "credentials")))
+        self.assertFalse(bd._is_allowed_image_path("/etc/passwd"))
+
+    def test_detect_image_mime_magic_bytes(self):
+        self.assertEqual(bd._detect_image_mime(TINY_PNG, "pic.png"), "image/png")
+        self.assertEqual(bd._detect_image_mime(b"\xff\xd8\xff\xe0" + b"\x00" * 16, "x.jpg"), "image/jpeg")
+        self.assertEqual(bd._detect_image_mime(b"RIFF\x00\x00\x00\x00WEBP", "x.webp"), "image/webp")
+        self.assertIsNone(bd._detect_image_mime(b"hello plain text", "notes.txt"))
+
+
+class BridgeDaemonHttpTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), bd.BridgeHandler)
+        cls.port = cls.server.server_address[1]
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def _req(self, path, headers=None, method="GET", data=None):
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}{path}",
+            headers=headers or {},
+            method=method,
+            data=data,
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                return resp.status, dict(resp.headers), resp.read()
+        except urllib.error.HTTPError as err:
+            return err.code, dict(err.headers), err.read()
+
+    def test_status_and_providers_endpoints(self):
+        code, _, body = self._req("/status")
+        self.assertEqual(code, 200)
+        payload = json.loads(body.decode("utf-8"))
+        self.assertEqual(payload["status"], "running")
+
+        code, _, body = self._req("/providers")
+        self.assertEqual(code, 200)
+        provs = json.loads(body.decode("utf-8"))["providers"]
+        ids = {p["id"] for p in provs}
+        self.assertTrue({"antigravity", "claude", "cursor", "codex", "gemini", "ollama", "custom"}.issubset(ids))
+
+    def test_cors_blocks_untrusted_origin_and_allows_figma_null_origin(self):
+        code, _, _ = self._req("/status", headers={"Origin": "https://evil.example.com"})
+        self.assertEqual(code, 403)
+
+        code, headers, _ = self._req("/status", headers={"Origin": "null"})
+        self.assertEqual(code, 200)
+        self.assertEqual(headers.get("Access-Control-Allow-Origin"), "null")
+
+    def test_image_proxy_serves_valid_local_png_and_rejects_disallowed_files(self):
+        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tf:
+            tf.write(TINY_PNG)
+            png_path = tf.name
+        with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as tf_txt:
+            tf_txt.write(b"not an image")
+            txt_path = tf_txt.name
+        try:
+            code, headers, body = self._req("/image?path=" + urllib.parse.quote(png_path))
+            self.assertEqual(code, 200)
+            self.assertEqual(headers.get("Content-Type"), "image/png")
+            self.assertEqual(body, TINY_PNG)
+
+            code, _, _ = self._req("/image?path=" + urllib.parse.quote(txt_path))
+            self.assertEqual(code, 415)
+
+            code, _, _ = self._req("/image?path=" + urllib.parse.quote("/etc/passwd"))
+            self.assertEqual(code, 403)
+
+            code, _, _ = self._req("/image?url=" + urllib.parse.quote("http://127.0.0.1:9444/status"))
+            self.assertEqual(code, 400)
+        finally:
+            os.unlink(png_path)
+            os.unlink(txt_path)
+
+
+if __name__ == "__main__":
+    unittest.main()
