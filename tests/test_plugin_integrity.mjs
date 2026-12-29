@@ -45,8 +45,9 @@ test('ui.html inline scripts parse cleanly and include core features', () => {
 
   assert.ok(html.includes('copilot-collapsed-bar'), 'Missing collapsed agent bridge bar');
   assert.ok(html.includes('copilot-starter-chips'), 'Missing quick-action suggestion rail');
-  assert.ok(html.includes('copilot-vision-btn'), 'Missing Vision toggle button');
-  assert.ok(html.includes('copilot-tokens-btn'), 'Missing Design Tokens toggle button');
+  assert.ok(html.includes('COPILOT_CAPTURE_SELECTION_SNAPSHOT'), 'Missing always-on Vision snapshot hook');
+  assert.ok(html.includes('COPILOT_GET_DESIGN_TOKENS'), 'Missing always-on Design Tokens hook');
+  assert.ok(html.includes('c-floating-tooltip'), 'Missing custom hover tooltip');
   assert.ok(html.includes('copilot-resize-handle'), 'Missing corner resize handle');
   assert.ok(html.includes('triggerAutoFixExecution'), 'Missing Auto-Fix execution handler');
   assert.ok(html.includes('HESAM_MASCOT_POSES'), 'Missing multi-pose mascot state assets');

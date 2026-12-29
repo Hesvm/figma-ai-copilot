@@ -2687,7 +2687,7 @@
     .ag-left-actions {
       display: flex;
       align-items: center;
-      gap: 3px;
+      gap: 5px;
       flex: 1;
       min-width: 0;
       flex-wrap: nowrap;
@@ -2701,8 +2701,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       flex-shrink: 0;
       transition: all 0.15s;
@@ -2714,12 +2714,12 @@
       background: transparent;
       border: 1px solid transparent;
       color: var(--c-text-muted);
-      font-size: 11px;
+      font-size: 11.5px;
       font-family: inherit;
       display: flex;
       align-items: center;
-      gap: 4px;
-      padding: 4px 6px;
+      gap: 5px;
+      padding: 4px 8px;
       border-radius: 99px;
       cursor: pointer;
       white-space: nowrap;
@@ -3238,43 +3238,10 @@
             </button>
 
             <!-- Cursor / Select element mode button (Iconly Light Mouse_cursor) -->
-            <button class="ag-icon-btn" id="copilot-cursor-btn" title="Pick element from canvas (Cursor mode)">
+            <button class="ag-icon-btn" id="copilot-cursor-btn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 11.9996H19.9551M4.04493 11.9996H3M18.5001 5.49884L17.4999 6.49902M5.52355 18.521L6.52372 17.5208M5.50074 5.5226L6.50092 6.5218M18.522 18.4992L17.5218 17.499M11.9996 19.9988V20.999M11.9996 3V4.00018"/>
                 <path fill-rule="evenodd" clip-rule="evenodd" d="M15.1208 13.3309L13.2926 13.7405C13.2391 13.7521 13.1924 13.7852 13.1632 13.8309L12.2827 15.2076C11.8546 15.878 10.8301 15.697 10.656 14.9216L9.67333 10.0423C9.49917 9.264 10.3524 8.66467 11.0247 9.09082L15.4039 11.7022C16.0772 12.1293 15.8982 13.1567 15.1208 13.3309Z"/>
-              </svg>
-            </button>
-
-            <!-- @ Mention Skills button & popover -->
-            <div class="ag-skills-wrap">
-              <button class="ag-icon-btn" id="copilot-skill-btn" title="Mention skills (@)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="4"></circle>
-                  <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path>
-                </svg>
-              </button>
-              <div class="ag-skills-menu" id="ag-skills-menu">
-                <input type="text" class="ag-skill-search" id="ag-skill-search" placeholder="Search skills..." />
-                <div class="ag-skill-list" id="ag-skill-list"></div>
-              </div>
-            </div>
-
-            <!-- Auto Vision Snapshot Toggle -->
-            <button class="ag-icon-btn toggle-on" id="copilot-vision-btn" type="button" title="Visual Vision: Auto-attach selected layer screenshot">
-              <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-            </button>
-
-            <!-- Design System Tokens Context Toggle -->
-            <button class="ag-icon-btn toggle-on" id="copilot-tokens-btn" type="button" title="Design Tokens: Include file variables & styles">
-              <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="13.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"></circle>
-                <circle cx="17.5" cy="10.5" r="1.2" fill="currentColor" stroke="none"></circle>
-                <circle cx="8.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"></circle>
-                <circle cx="6.5" cy="12.5" r="1.2" fill="currentColor" stroke="none"></circle>
-                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.7 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9z"></path>
               </svg>
             </button>
 
@@ -6006,18 +5973,15 @@
   var pickBannerText = document.getElementById('copilot-pick-banner-text');
   var contextStrip = document.getElementById('copilot-context-strip');
   var skillsBar = document.getElementById('copilot-skills-bar');
-  var skillBtn = document.getElementById('copilot-skill-btn');
-  var visionBtn = document.getElementById('copilot-vision-btn');
-  var tokensBtn = document.getElementById('copilot-tokens-btn');
+  var skillBtn = null;
+  var visionBtn = null;
+  var tokensBtn = null;
   var resizeHandle = document.getElementById('copilot-resize-handle');
-  var skillsMenu = document.getElementById('ag-skills-menu');
+  var skillsMenu = null;
 
+  // Auto Vision & Design System Tokens are always active by default (zero toolbar clutter)
   var visionEnabled = true;
   var tokensEnabled = true;
-  try {
-    if (localStorage.getItem('copilot_vision_v1') === '0') visionEnabled = false;
-    if (localStorage.getItem('copilot_tokens_v1') === '0') tokensEnabled = false;
-  } catch (_te) {}
 
   var floatingTip = document.getElementById('c-floating-tooltip');
   var tipTitleEl = document.getElementById('c-tip-title');
@@ -6039,21 +6003,6 @@
       return isFa
         ? { title: 'انتخاب لایه روی بوم', badge: isPickMode ? 'روشن' : '', on: isPickMode, sub: 'انتخاب سریع هر لایهٔ تو در تو بدون ترک چت' }
         : { title: 'Pick Layer', badge: isPickMode ? 'ON' : '', on: isPickMode, sub: 'Click any nested layer on canvas directly' };
-    }
-    if (id === 'copilot-skill-btn') {
-      return isFa
-        ? { title: 'فراخوانی اسکیل (@)', sub: 'اتصال اسکیل‌ها و دستورالعمل‌های لوکال به پرامپت' }
-        : { title: 'Use Skill (@)', sub: 'Attach local SKILL.md workflows to your prompt' };
-    }
-    if (id === 'copilot-vision-btn') {
-      return isFa
-        ? { title: 'دید بصری خودکار', badge: visionEnabled ? 'روشن' : 'خاموش', on: visionEnabled, sub: 'اسکرین‌شات لایهٔ انتخاب‌شده را برای AI می‌فرستد' }
-        : { title: 'Auto Vision', badge: visionEnabled ? 'ON' : 'OFF', on: visionEnabled, sub: 'Auto-sends a screenshot of your selected layer' };
-    }
-    if (id === 'copilot-tokens-btn') {
-      return isFa
-        ? { title: 'توکن‌های دیزاین‌سیستم', badge: tokensEnabled ? 'روشن' : 'خاموش', on: tokensEnabled, sub: 'متغیرها، رنگ‌ها و استایل متن همین فایل را می‌فرستد' }
-        : { title: 'Design Tokens', badge: tokensEnabled ? 'ON' : 'OFF', on: tokensEnabled, sub: 'Includes this file’s Variables, Colors & Text Styles' };
     }
     return null;
   }
@@ -6108,7 +6057,7 @@
     }
   }
 
-  [attachBtn, cursorBtn, skillBtn, visionBtn, tokensBtn].forEach(function(btn) {
+  [attachBtn, cursorBtn].forEach(function(btn) {
     if (!btn) return;
     btn.removeAttribute('title');
     btn.addEventListener('mouseenter', function() {
@@ -6127,33 +6076,9 @@
   });
 
   function syncContextToggleUI() {
-    if (visionBtn) {
-      visionBtn.classList.toggle('toggle-on', visionEnabled);
-      visionBtn.removeAttribute('title');
-    }
-    if (tokensBtn) {
-      tokensBtn.classList.toggle('toggle-on', tokensEnabled);
-      tokensBtn.removeAttribute('title');
-    }
     if (_activeTipTarget && floatingTip && floatingTip.classList.contains('visible')) {
       positionFloatingTip(_activeTipTarget);
     }
-  }
-  if (visionBtn) {
-    visionBtn.addEventListener('click', function(e) {
-      e.stopPropagation();
-      visionEnabled = !visionEnabled;
-      try { localStorage.setItem('copilot_vision_v1', visionEnabled ? '1' : '0'); } catch (_e) {}
-      syncContextToggleUI();
-    });
-  }
-  if (tokensBtn) {
-    tokensBtn.addEventListener('click', function(e) {
-      e.stopPropagation();
-      tokensEnabled = !tokensEnabled;
-      try { localStorage.setItem('copilot_tokens_v1', tokensEnabled ? '1' : '0'); } catch (_e) {}
-      syncContextToggleUI();
-    });
   }
 
   // Async request helpers to code.js (Vision Snapshot, Design Tokens, Revert Nodes)
