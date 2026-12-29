@@ -7041,7 +7041,7 @@
     });
   }
 
-  function selectDynamicModel(exactId, effort, displayName, rowEl) {
+  function selectDynamicModel(exactId, effort, displayName, rowEl, keepOpen) {
     currentBaseModel = exactId;
     currentEffort = effort ? effort.toLowerCase() : '';
     currentDisplayName = displayName;
@@ -7093,8 +7093,10 @@
     }
     if (selectedModelName) selectedModelName.textContent = displayName;
     if (selectedModelTier) selectedModelTier.textContent = effort || '';
-    closeAllSubmenus();
-    if (modelMenu) modelMenu.style.display = 'none';
+    if (!keepOpen) {
+      closeAllSubmenus();
+      if (modelMenu) modelMenu.style.display = 'none';
+    }
   }
 
   function bindModelMenuEvents() {
@@ -7212,7 +7214,7 @@
       var ft = first.tiers.length ? (first.tiers.indexOf('Medium') !== -1 ? 'Medium' : first.tiers[0]) : '';
       var fid = ft ? first.variants[ft] : first.variants['Default'];
       var firstRow = modelMenu.querySelector('.ag-model-row');
-      selectDynamicModel(fid, ft, first.name, firstRow);
+      selectDynamicModel(fid, ft, first.name, firstRow, true);
     }
     bindModelMenuEvents();
   }
