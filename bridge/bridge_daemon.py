@@ -6,6 +6,7 @@ Connects the Figma plugin directly to the local `agy` CLI with ZERO API keys.
 """
 import base64
 import glob
+import io
 import ipaddress
 import json
 import mimetypes
@@ -15,11 +16,19 @@ import shlex
 import shutil
 import socket
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+try:
+    from PIL import Image as PILImage
+    HAS_PIL = True
+except Exception:
+    PILImage = None
+    HAS_PIL = False
 
 HTTP_PORT = 9444
 AGY_BIN = os.path.expanduser("~/.local/bin/agy")
@@ -162,7 +171,7 @@ IMPORTANT RULES:
 
 6. BUILT-IN PIXEL-PERFECT IMAGE/CODE-TO-DESIGN SKILL:
    - NEVER paste a flat screenshot of the whole UI, screen, or mockup as a single image. Always construct every container, phone bezel, header, tab pill, button, card, badge, and text layer as **native editable Figma nodes & Auto Layout**.
-   - ONLY use `IMAGE` fills (`scaleMode: 'FILL'`) for genuine **photographic or illustrative sub-assets** inside the UI (such as event posters, card thumbnails, product photos, user avatars, or 3D artwork) via `await figma.createImageAsync('http://localhost:9444/image?url=' + encodeURIComponent(url))` (or `?path=` for local images) or `figma.createImage(figma.base64Decode(b64))` cached in `figma.root.setPluginData('project_assets', ...)`.
+   - ONLY use `IMAGE` fills (`scaleMode: 'FILL'`) for genuine **photographic or illustrative sub-assets** inside the UI (such as event posters, card thumbnails, product photos, user avatars, or 3D artwork) via `await figma.createImageAsync('/abs/path/to/image.jpg')`, `await figma.createImageAsync('https://...')`, or `figma.createImage(figma.base64Decode(b64))` cached in `figma.root.setPluginData('project_assets', ...)`. (The plugin automatically proxies local paths & external URLs through `http://localhost:9444/image`, so no `allowedDomains` edits are needed.)
    - Never simplify, omit details, or produce generic wireframes when reconstructing a reference screenshot, UI, or codebase. Match exact hex colors, typography weights, corner radii, drop shadows, spacing, and z-order to the pixel.
    - REAL VECTOR ICONS: Use `figma.createNodeFromSvg(svgString)` for crisp icons, logos, and social marks instead of fallback text/emoji.
    - OVERLAPS & Z-ORDER: For overlapping elements (floating badges, tilted mockups, overlapping avatars), use a `layoutMode = 'NONE'` wrapper frame with explicit x/y coordinates and append top-most layers last.
@@ -667,14 +676,40 @@ def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, mode
             })
 
 
-ALLOWED_IMAGE_ROOTS = [
+USER_HOME_REAL = os.path.realpath(os.path.expanduser("~"))
+ALLOWED_IMAGE_PREFIXES = (
     os.path.realpath(TMP_DIR),
-    os.path.realpath(os.path.expanduser("~/.gemini/antigravity/brain")),
-    os.path.realpath(os.path.expanduser("~/🍏 My Mac")),
-    os.path.realpath(os.path.expanduser("~/Downloads")),
-    os.path.realpath(os.path.expanduser("~/Desktop")),
-]
-IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
+    USER_HOME_REAL,
+    "/tmp",
+    "/private/tmp",
+    "/var/folders",
+    "/private/var/folders",
+    "/Volumes",
+)
+BLOCKED_IMAGE_SUBPATHS = (
+    os.path.join(USER_HOME_REAL, ".ssh"),
+    os.path.join(USER_HOME_REAL, ".gnupg"),
+    os.path.join(USER_HOME_REAL, ".aws"),
+    os.path.join(USER_HOME_REAL, ".kube"),
+    os.path.join(USER_HOME_REAL, ".docker"),
+    os.path.join(USER_HOME_REAL, ".npm"),
+    os.path.join(USER_HOME_REAL, ".netrc"),
+    os.path.join(USER_HOME_REAL, "Library", "Keychains"),
+    os.path.join(USER_HOME_REAL, "Library", "Cookies"),
+    os.path.join(USER_HOME_REAL, "Library", "Mail"),
+    os.path.join(USER_HOME_REAL, "Library", "Messages"),
+)
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".bmp", ".tiff", ".tif", ".avif", ".heic"}
+MAX_IMAGE_BYTES = 25 * 1024 * 1024
+
+
+def _is_allowed_image_path(real_p):
+    """Allow user/temp image paths while blocking sensitive credential/system directories."""
+    if not any(real_p == r or real_p.startswith(r + os.sep) for r in ALLOWED_IMAGE_PREFIXES):
+        return False
+    if any(real_p == b or real_p.startswith(b + os.sep) for b in BLOCKED_IMAGE_SUBPATHS):
+        return False
+    return True
 
 
 def _detect_image_mime(data, fallback_name=""):
@@ -687,6 +722,12 @@ def _detect_image_mime(data, fallback_name=""):
         return "image/webp"
     if data[:6] in (b"GIF87a", b"GIF89a"):
         return "image/gif"
+    if data.startswith(b"BM"):
+        return "image/bmp"
+    if data[:4] in (b"II*\x00", b"MM\x00*"):
+        return "image/tiff"
+    if len(data) >= 12 and data[4:8] == b"ftyp" and any(b in data[8:16] for b in (b"heic", b"heix", b"mif1", b"avif", b"avis")):
+        return "image/avif" if b"avi" in data[8:16] else "image/heic"
     head = data[:512].lstrip()
     if head.startswith(b"<svg") or (head.startswith(b"<?xml") and b"<svg" in data[:1024]):
         return "image/svg+xml"
@@ -696,6 +737,39 @@ def _detect_image_mime(data, fallback_name=""):
         if guessed and guessed.startswith("image/"):
             return guessed
     return None
+
+
+def _ensure_figma_compatible_raster(raw, mime):
+    """Transcode WebP/BMP/TIFF/AVIF/HEIC into PNG or JPEG so figma.createImage() always accepts it."""
+    if mime in ("image/png", "image/jpeg", "image/gif", "image/svg+xml"):
+        return raw, mime
+    if HAS_PIL:
+        try:
+            with PILImage.open(io.BytesIO(raw)) as im:
+                has_alpha = im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info)
+                out_buf = io.BytesIO()
+                if has_alpha:
+                    im.convert("RGBA").save(out_buf, format="PNG")
+                    return out_buf.getvalue(), "image/png"
+                im.convert("RGB").save(out_buf, format="JPEG", quality=92)
+                return out_buf.getvalue(), "image/jpeg"
+        except Exception:
+            pass
+    # Fallback via macOS `sips` (handles HEIC/WebP/TIFF cleanly)
+    if shutil.which("sips"):
+        try:
+            with tempfile.TemporaryDirectory(dir=TMP_DIR) as td:
+                in_p = os.path.join(td, "in.img")
+                out_p = os.path.join(td, "out.png")
+                with open(in_p, "wb") as f:
+                    f.write(raw)
+                res = subprocess.run(["sips", "-s", "format", "png", in_p, "--out", out_p], capture_output=True, timeout=10)
+                if res.returncode == 0 and os.path.isfile(out_p):
+                    with open(out_p, "rb") as f:
+                        return f.read(MAX_IMAGE_BYTES), "image/png"
+        except Exception:
+            pass
+    return raw, mime
 
 
 def _is_public_hostname(host):
@@ -729,21 +803,24 @@ class BridgeHandler(BaseHTTPRequestHandler):
     def _serve_image_proxy(self, qs):
         local_path = (qs.get("path") or [""])[0].strip()
         remote_url = (qs.get("url") or [""])[0].strip()
+        keep_raw = (qs.get("raw") or ["0"])[0] == "1"
 
         if local_path:
             real_p = os.path.realpath(os.path.expanduser(local_path))
-            if not any(real_p == r or real_p.startswith(r + os.sep) for r in ALLOWED_IMAGE_ROOTS):
-                self._send_json(403, {"error": "Path outside allowed image directories"})
+            if not _is_allowed_image_path(real_p):
+                self._send_json(403, {"error": "Path outside allowed directories"})
                 return
             if not os.path.isfile(real_p):
                 self._send_json(404, {"error": "Image file not found"})
                 return
             with open(real_p, "rb") as f:
-                raw = f.read(15 * 1024 * 1024)
+                raw = f.read(MAX_IMAGE_BYTES)
             mime = _detect_image_mime(raw, real_p)
             if not mime:
                 self._send_json(415, {"error": "Unsupported or non-image file"})
                 return
+            if not keep_raw:
+                raw, mime = _ensure_figma_compatible_raster(raw, mime)
             self._send_bytes(200, mime, raw)
             return
 
@@ -754,13 +831,15 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 return
             try:
                 req = urllib.request.Request(remote_url, headers={"User-Agent": "Mozilla/5.0"})
-                with urllib.request.urlopen(req, timeout=15) as resp:
-                    raw = resp.read(15 * 1024 * 1024)
+                with urllib.request.urlopen(req, timeout=20) as resp:
+                    raw = resp.read(MAX_IMAGE_BYTES)
                     ctype = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
                 mime = _detect_image_mime(raw, parsed.path) or (ctype if ctype.startswith("image/") else None)
                 if not mime:
                     self._send_json(415, {"error": "Remote response is not a supported image"})
                     return
+                if not keep_raw:
+                    raw, mime = _ensure_figma_compatible_raster(raw, mime)
                 self._send_bytes(200, mime, raw)
             except Exception as e:
                 self._send_json(502, {"error": f"Failed to fetch image: {e}"})

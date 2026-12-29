@@ -492,6 +492,59 @@ async function resolveSlotNode(params) {
   throw new Error('Provide slotId OR (instanceId + slotName)');
 }
 
+var _copilotImgReqCounter = 0;
+var _copilotPendingImages = new Map();
+
+function _copilotFetchImageViaUI(src) {
+  return new Promise(function(resolve, reject) {
+    var reqId = 'img_' + (++_copilotImgReqCounter);
+    var timer = setTimeout(function() {
+      _copilotPendingImages.delete(reqId);
+      reject(new Error('Timed out fetching image via plugin bridge: ' + String(src).slice(0, 120)));
+    }, 45000);
+    _copilotPendingImages.set(reqId, { resolve: resolve, reject: reject, timer: timer });
+    figma.ui.postMessage({
+      type: 'COPILOT_FETCH_IMAGE',
+      requestId: reqId,
+      src: String(src)
+    });
+  });
+}
+
+async function _copilotCreateImageAsync(urlOrPath) {
+  if (typeof urlOrPath !== 'string' || !urlOrPath.trim()) {
+    return await figma.createImageAsync(urlOrPath);
+  }
+  var src = urlOrPath.trim();
+  var isHttps = /^https:\/\//i.test(src);
+  if (isHttps) {
+    try {
+      return await figma.createImageAsync(src);
+    } catch (_nativeErr) {
+      // Fall back to UI -> localhost:9444/image proxy (bypasses manifest allowedDomains & transcodes WebP)
+    }
+  }
+  var bytes = await _copilotFetchImageViaUI(src);
+  return figma.createImage(bytes);
+}
+
+var _copilotExecFigma = new Proxy({}, {
+  get: function(_target, prop) {
+    if (prop === 'createImageAsync' || prop === 'createImageFromPath') {
+      return _copilotCreateImageAsync;
+    }
+    var val = figma[prop];
+    return typeof val === 'function' ? val.bind(figma) : val;
+  },
+  set: function(_target, prop, value) {
+    figma[prop] = value;
+    return true;
+  },
+  has: function(_target, prop) {
+    return prop === 'createImageAsync' || prop === 'createImageFromPath' || (prop in figma);
+  }
+});
+
 // Listen for requests from UI (e.g., component data requests, write operations)
 figma.ui.onmessage = async (msg) => {
 
@@ -504,11 +557,8 @@ figma.ui.onmessage = async (msg) => {
 
       // Use eval with async IIFE wrapper instead of AsyncFunction constructor
       // AsyncFunction is restricted in Figma's plugin sandbox, but eval works
-      // See: https://developers.figma.com/docs/plugins/resource-links
-
-      // Wrap user code in an async IIFE that returns a Promise
-      // This allows async/await in user code while using eval
-      var wrappedCode = "(async function() {\n" + msg.code + "\n})()";
+      // Pass _copilotExecFigma so figma.createImageAsync works with local paths & any remote URL.
+      var wrappedCode = "(async function(figma) {\n" + msg.code + "\n})(_copilotExecFigma)";
 
       console.log('🌉 [Desktop Bridge] Wrapped code for eval');
 
@@ -3628,10 +3678,11 @@ figma.ui.onmessage = async (msg) => {
   // ============================================================================
   else if (msg.type === 'SET_IMAGE_FILL') {
     try {
-      console.log('🌉 [Desktop Bridge] Setting image fill, bytes:', msg.imageBytes.length);
-
-      // Convert the plain array back to Uint8Array
-      var bytes = new Uint8Array(msg.imageBytes);
+      // Decode base64 natively in QuickJS when provided, else accept raw byte array
+      var bytes = msg.imageBase64
+        ? figma.base64Decode(msg.imageBase64)
+        : new Uint8Array(msg.imageBytes);
+      console.log('🌉 [Desktop Bridge] Setting image fill, bytes:', bytes.length);
 
       // Create the image in Figma
       var image = figma.createImage(bytes);
@@ -7819,6 +7870,26 @@ setTimeout(sendCopilotSelection, 500);
 
 const _origOnMessage = figma.ui.onmessage;
 figma.ui.onmessage = async (msg) => {
+  if (msg && msg.type === 'COPILOT_FETCH_IMAGE_RESULT') {
+    const req = _copilotPendingImages.get(msg.requestId);
+    if (req) {
+      _copilotPendingImages.delete(msg.requestId);
+      clearTimeout(req.timer);
+      if (msg.success) {
+        try {
+          const bytes = msg.imageBase64
+            ? figma.base64Decode(msg.imageBase64)
+            : new Uint8Array(msg.imageBytes);
+          req.resolve(bytes);
+        } catch (decodeErr) {
+          req.reject(decodeErr);
+        }
+      } else {
+        req.reject(new Error(msg.error || 'Failed to fetch image via plugin bridge'));
+      }
+    }
+    return;
+  }
   if (msg && msg.type === 'COPILOT_FOCUS_SELECTION') {
     const sel = figma.currentPage.selection;
     if (sel && sel.length > 0) {
@@ -7841,7 +7912,7 @@ figma.ui.onmessage = async (msg) => {
     try {
       const sel = figma.currentPage.selection;
       const fn = new _CopilotAsyncFn('figma', 'selection', code);
-      const result = await fn(figma, sel);
+      const result = await fn(_copilotExecFigma, sel);
       sendCopilotSelection();
       let safeResult = '';
       if (result !== undefined && result !== null) {
