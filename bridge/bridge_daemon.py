@@ -396,6 +396,105 @@ def parse_claude_models():
             out.append({"id": f"{a}::{eid}", "label": f"{pretty} ({ename})", "provider": "claude"})
     return out
 
+def _load_codex_catalog_models(codex_dir=None):
+    """Read OpenAI Codex CLI's live synced model cache (~/.codex/models_cache.json) and config.toml."""
+    cdir = codex_dir or os.path.expanduser("~/.codex")
+    out = []
+    seen = set()
+
+    # 1. Primary source: ~/.codex/models_cache.json (synced by Codex CLI from OpenAI servers)
+    cache_path = os.path.join(cdir, "models_cache.json")
+    if os.path.isfile(cache_path):
+        try:
+            with open(cache_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            models = data.get("models") if isinstance(data, dict) else (data if isinstance(data, list) else [])
+            for m in models or []:
+                if not isinstance(m, dict):
+                    continue
+                vis = str(m.get("visibility") or "list").lower()
+                if vis in ("hide", "hidden", "none", "deprecated"):
+                    continue
+                slug = str(m.get("slug") or m.get("id") or "").strip()
+                if not slug or slug in seen:
+                    continue
+                seen.add(slug)
+                disp = str(m.get("display_name") or m.get("name") or slug).strip()
+                pretty = f"{disp} (Codex)"
+                raw_effs = m.get("supported_reasoning_levels") or m.get("reasoning_efforts") or []
+                eff_pairs = []
+                for ef in raw_effs:
+                    eid = str(ef.get("effort") if isinstance(ef, dict) else ef).strip().lower()
+                    if eid and eid not in ("none", "minimal"):
+                        ename = "Extra" if eid == "xhigh" else eid.capitalize()
+                        if (eid, ename) not in eff_pairs:
+                            eff_pairs.append((eid, ename))
+                if eff_pairs:
+                    for eid, ename in eff_pairs:
+                        out.append({
+                            "id": f"{slug}::{eid}",
+                            "label": f"{pretty} ({ename})",
+                            "provider": "codex",
+                            "is_new": True,
+                        })
+                else:
+                    out.append({"id": slug, "label": pretty, "provider": "codex", "is_new": True})
+        except Exception:
+            pass
+
+    # 2. Also include user's configured default model from ~/.codex/config.toml if not already listed
+    cfg_path = os.path.join(cdir, "config.toml")
+    if os.path.isfile(cfg_path):
+        try:
+            with open(cfg_path, "r", encoding="utf-8", errors="ignore") as f:
+                txt = f.read(16000)
+            mm = re.search(r'^\s*model\s*=\s*"([^"]+)"', txt, re.MULTILINE)
+            if mm:
+                slug = mm.group(1).strip()
+                if slug and slug not in seen:
+                    seen.add(slug)
+                    out.insert(0, {"id": slug, "label": f"{slug} (Codex)", "provider": "codex"})
+        except Exception:
+            pass
+
+    return out
+
+
+def parse_codex_models():
+    bin_path = find_cli("codex")
+    if not bin_path:
+        return []
+    catalog = _load_codex_catalog_models()
+    if catalog:
+        return catalog
+    # Honest dynamic default when Codex is installed but hasn't synced models_cache.json yet
+    return [{"id": "default", "label": "Codex Default (CLI)", "provider": "codex"}]
+
+
+def parse_gemini_models():
+    bin_path = find_cli("gemini")
+    if not bin_path:
+        return []
+    out = []
+    seen = set()
+    # Read user's configured model from ~/.gemini/settings.json if present
+    try:
+        sp = os.path.expanduser("~/.gemini/settings.json")
+        if os.path.isfile(sp):
+            with open(sp, "r", encoding="utf-8") as f:
+                cfg = json.load(f)
+            m_val = (cfg.get("model") or {}).get("name") if isinstance(cfg.get("model"), dict) else cfg.get("model")
+            if isinstance(m_val, str) and m_val.strip():
+                mid = m_val.strip()
+                seen.add(mid)
+                out.append({"id": mid, "label": f"{mid} (Gemini CLI)", "provider": "gemini"})
+    except Exception:
+        pass
+    if not out:
+        out.append({"id": "default", "label": "Gemini CLI Default", "provider": "gemini"})
+    return out
+
+
 CACHED_OTHER_MODELS = {}
 CACHED_OTHER_TS = 0
 
@@ -413,12 +512,22 @@ def get_models_for_provider(provider="all", force_refresh=False):
         if force_refresh or not CACHED_OTHER_MODELS or (now - CACHED_OTHER_TS) >= MODELS_TTL_SECONDS:
             claude_m = parse_claude_models()
             cursor_m = parse_cursor_models()
+            codex_m = parse_codex_models()
+            gemini_m = parse_gemini_models()
             ollama_m = get_models_for_provider("ollama", force_refresh=True) if find_cli("ollama") else []
-            CACHED_OTHER_MODELS = {"claude": claude_m, "cursor": cursor_m, "ollama": ollama_m}
+            CACHED_OTHER_MODELS = {
+                "claude": claude_m,
+                "cursor": cursor_m,
+                "codex": codex_m,
+                "gemini": gemini_m,
+                "ollama": ollama_m,
+            }
             CACHED_OTHER_TS = now
 
         combined.extend(CACHED_OTHER_MODELS.get("claude", []))
+        combined.extend(CACHED_OTHER_MODELS.get("codex", []))
         combined.extend(CACHED_OTHER_MODELS.get("cursor", []))
+        combined.extend(CACHED_OTHER_MODELS.get("gemini", []))
         combined.extend(CACHED_OTHER_MODELS.get("ollama", []))
         return combined
     if p == "antigravity":
@@ -428,16 +537,9 @@ def get_models_for_provider(provider="all", force_refresh=False):
     if p == "cursor":
         return parse_cursor_models() or [{"id": "default", "label": "Cursor Default", "provider": "cursor"}]
     if p == "codex":
-        return [
-            {"id": "o3", "label": "OpenAI o3"},
-            {"id": "gpt-5", "label": "GPT-5"},
-            {"id": "codex-mini", "label": "Codex Mini"},
-        ]
+        return parse_codex_models()
     if p == "gemini":
-        return [
-            {"id": "gemini-2.5-pro", "label": "Gemini 2.5 Pro"},
-            {"id": "gemini-2.5-flash", "label": "Gemini 2.5 Flash"},
-        ]
+        return parse_gemini_models()
     if p == "ollama":
         try:
             env = os.environ.copy()
@@ -640,12 +742,25 @@ def run_provider_job(job_id, prompt_text, selection, image_b64, image_mime, mode
             bin_path = find_cli("codex")
             if not bin_path:
                 raise RuntimeError("OpenAI Codex CLI ('codex') not found in PATH.")
-            cmd = [bin_path, "exec", full_prompt]
+            cmd = [bin_path, "exec"]
+            if model_id and model_id != "default":
+                if "::" in model_id:
+                    c_mod, c_eff = model_id.split("::", 1)
+                    if c_mod and c_mod != "default":
+                        cmd.extend(["-m", c_mod])
+                    if c_eff:
+                        cmd.extend(["-c", f'model_reasoning_effort="{c_eff}"'])
+                else:
+                    cmd.extend(["-m", model_id])
+            cmd.append(full_prompt)
         elif provider == "gemini":
             bin_path = find_cli("gemini")
             if not bin_path:
                 raise RuntimeError("Gemini CLI ('gemini') not found in PATH.")
-            cmd = [bin_path, "-p", full_prompt]
+            cmd = [bin_path]
+            if model_id and model_id != "default":
+                cmd.extend(["-m", model_id])
+            cmd.extend(["-p", full_prompt])
         elif provider == "ollama":
             bin_path = find_cli("ollama")
             if not bin_path:

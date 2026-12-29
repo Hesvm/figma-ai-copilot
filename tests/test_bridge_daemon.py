@@ -111,6 +111,36 @@ class BridgeDaemonUnitTests(unittest.TestCase):
             self.assertEqual(models[2]["id"], "claude-opus-5-6::xhigh")
             self.assertEqual(models[2]["label"], "Claude Opus 5.6 (CLI) (Extra)")
 
+    def test_load_codex_catalog_models(self):
+        with tempfile.TemporaryDirectory() as td:
+            sample = {
+                "models": [
+                    {
+                        "slug": "gpt-5.4",
+                        "display_name": "GPT-5.4",
+                        "visibility": "list",
+                        "supported_reasoning_levels": [
+                            {"effort": "low"},
+                            {"effort": "medium"},
+                            {"effort": "high"},
+                            {"effort": "xhigh"},
+                        ],
+                    },
+                    {"slug": "internal-hidden", "display_name": "Hidden", "visibility": "hide"},
+                ]
+            }
+            with open(os.path.join(td, "models_cache.json"), "w", encoding="utf-8") as f:
+                json.dump(sample, f)
+            with open(os.path.join(td, "config.toml"), "w", encoding="utf-8") as f:
+                f.write('model = "gpt-5.4-codex"\n')
+            models = bd._load_codex_catalog_models(td)
+            ids = [m["id"] for m in models]
+            self.assertIn("gpt-5.4::xhigh", ids)
+            self.assertIn("gpt-5.4-codex", ids)
+            self.assertFalse(any("internal-hidden" in i for i in ids))
+            xhigh = next(m for m in models if m["id"] == "gpt-5.4::xhigh")
+            self.assertEqual(xhigh["label"], "GPT-5.4 (Codex) (Extra)")
+
 
 class BridgeDaemonHttpTests(unittest.TestCase):
     @classmethod
