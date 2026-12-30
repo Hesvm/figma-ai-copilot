@@ -18,7 +18,7 @@ Connects Figma Desktop to the AI tools you already have on your Mac or Windows P
 </div>
 
 <p align="center">
-  <img src="assets/hero.png" alt="Figma AI Copilot — Light Mode, Active AI Editing, Dark Mode, and Compact Agent Bridge Bar" width="100%" />
+  <img src="assets/hero.png" alt="Figma AI Copilot building a SaaS Analytics Dashboard live inside Figma Desktop with structured Auto Layout layers" width="100%" />
 </p>
 
 ---
