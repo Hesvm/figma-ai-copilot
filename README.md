@@ -13,12 +13,12 @@ Connects Figma Desktop to the AI tools you already have on your Mac or Windows P
 [![Languages](https://img.shields.io/badge/UI-English_%2B_Persian_(RTL)-FF298E?style=flat-square)](#what-you-can-do)
 [![MIT License](https://img.shields.io/badge/License-MIT-111318?style=flat-square)](LICENSE)
 
-[**Download & Install (3 Steps)**](#-install-in-3-easy-steps) · [**What You Can Do**](#-what-you-can-do) · [**Supported AI Apps**](#supported-ai-apps) · [**Troubleshooting**](#-quick-help) · [**راهنمای فارسی**](#-install-in-3-easy-steps)
+[**Download & Install (3 Steps)**](#-install-in-3-easy-steps) · [**What You Can Do**](#-what-you-can-do) · [**Supported AI Apps**](#supported-ai-apps) · [**Troubleshooting**](#-quick-help)
 
 </div>
 
 <p align="center">
-  <img src="assets/hero.png" alt="Figma AI Copilot — Light Mode, Active AI Editing, Persian Dark Mode RTL, and Compact Agent Bridge Bar" width="100%" />
+  <img src="assets/hero.png" alt="Figma AI Copilot — Light Mode, Active AI Editing, Dark Mode, and Compact Agent Bridge Bar" width="100%" />
 </p>
 
 ---
@@ -61,27 +61,6 @@ This starts the tiny local bridge that lets Figma talk safely to the AI apps on 
 
 > [!TIP]
 > **Fast shortcut:** After running it once, press **`Cmd + Option + P`** (Mac) or **`Ctrl + Alt + P`** (Windows) anytime to reopen the plugin instantly.
-
-<details>
-<summary><strong>🇮🇷 راهنمای نصب سریع به زبان فارسی (۳ مرحلهٔ ساده)</strong></summary>
-
-<div dir="rtl">
-
-برای نصب این پلاگین هیچ نیازی به کلید API یا دانش برنامه‌نویسی نیست؛ فقط کافی است **اپ دسکتاپ Figma** و حداقل یکی از ابزارهای هوش مصنوعی (مثل **Claude Code**، **Antigravity**، **Codex**، **Cursor** یا **Ollama**) روی سیستم شما نصب باشد.
-
-1. **دانلود و خارج کردن از زیپ:** از صفحهٔ [آخرین نسخه (Releases)](https://github.com/Hesvm/figma-ai-copilot/releases/latest) فایل `figma-ai-copilot-v2.2.0.zip` را دانلود کنید و در یک پوشهٔ ثابت (مثلاً `Documents`) از حالت فشرده خارج کنید.
-2. **اجرای یک دستور راه‌اندازی (فقط یک‌بار):**
-   - **در مک:** روی پوشهٔ اکسترکت‌شده کلیک راست کنید ← `New Terminal at Folder` را بزنید و این دستور را اجرا کنید:
-     `bash bridge/install-bridge.sh`
-   - **در ویندوز:** داخل پوشه، در نوار آدرس بالا عبارت `powershell` را تایپ کنید و Enter بزنید، سپس این دستور را اجرا کنید:
-     `powershell -ExecutionPolicy Bypass -File bridge\install-bridge.ps1`
-3. **افزودن به فیگما دسکتاپ:**
-   - در Figma Desktop از منوی بالا بروید به **Plugins → Development → Import plugin from manifest...**
-   - فایل **`manifest.json`** را از داخل همان پوشه انتخاب کنید و پلاگین را اجرا کنید. تمام!
-   - *(برای تغییر زبان به فارسی و تم تیره/روشن، روی آیکون چرخ‌دنده ⚙️ بالای چپ پلاگین کلیک کنید.)*
-
-</div>
-</details>
 
 ---
 
